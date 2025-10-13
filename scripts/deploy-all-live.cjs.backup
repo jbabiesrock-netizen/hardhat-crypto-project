@@ -1,0 +1,85 @@
+const hre = require("hardhat");
+const fs = require("fs");
+const path = require("path");
+
+async function main() {
+  const [deployer] = await hre.ethers.getSigners();
+  console.log("=== LIVE DEPLOY (Polygon Mainnet) - CAUTION: REAL FUNDS ===");
+  console.log("Deploying contracts with account:", deployer.address);
+  console.log("Ensure you have sufficient MATIC for gas!");
+
+  const deploymentInfo = {
+    network: hre.network.name,
+    deployer: deployer.address,
+    gasUsed: {},
+    contracts: {},
+    timestamp: new Date().toISOString(),
+    message: "Live deployment with ownership and role setup (Polygon Aave Pool)",
+  };
+
+  // Polygon Mainnet Aave V3 Pool Address
+  const lendingPoolAddress = "0x794a61358D6845594F94dc1DB02A252b5b4814aD";
+
+  // Deploy LiquidationBot
+  const LiquidationBot = await hre.ethers.getContractFactory("LiquidationBot");
+  const liquidationBot = await LiquidationBot.deploy(lendingPoolAddress);
+  await liquidationBot.waitForDeployment();
+  console.log("LiquidationBot deployed to:", await liquidationBot.getAddress());
+
+  deploymentInfo.contracts.LiquidationBot = await liquidationBot.getAddress();
+  const liquidationBotReceipt = await liquidationBot.deploymentTransaction().wait();
+  deploymentInfo.gasUsed.LiquidationBot = {
+    gasUsed: liquidationBotReceipt.gasUsed.toString(),
+    gasPrice: liquidationBotReceipt.gasPrice.toString(),
+    totalCost: (BigInt(liquidationBotReceipt.gasUsed) * BigInt(liquidationBotReceipt.gasPrice)).toString(),
+  };
+
+  // Deploy FlashArbitrage (no args)
+  const FlashArbitrage = await hre.ethers.getContractFactory("FlashArbitrage");
+  const flashArbitrage = await FlashArbitrage.deploy();
+  await flashArbitrage.waitForDeployment();
+  console.log("FlashArbitrage deployed to:", await flashArbitrage.getAddress());
+
+  deploymentInfo.contracts.FlashArbitrage = await flashArbitrage.getAddress();
+  const flashReceipt = await flashArbitrage.deploymentTransaction().wait();
+  deploymentInfo.gasUsed.FlashArbitrage = {
+    gasUsed: flashReceipt.gasUsed.toString(),
+    gasPrice: flashReceipt.gasPrice.toString(),
+    totalCost: (BigInt(flashReceipt.gasUsed) * BigInt(flashReceipt.gasPrice)).toString(),
+  };
+
+  // Deploy CirclePaymasterIntegration (no args; adjust if constructor needed)
+  const CirclePaymasterIntegration = await hre.ethers.getContractFactory("CirclePaymasterIntegration");
+  const circlePaymaster = await CirclePaymasterIntegration.deploy();
+  await circlePaymaster.waitForDeployment();
+  console.log("CirclePaymasterIntegration deployed to:", await circlePaymaster.getAddress());
+
+  deploymentInfo.contracts.CirclePaymasterIntegration = await circlePaymaster.getAddress();
+  const circleReceipt = await circlePaymaster.deploymentTransaction().wait();
+  deploymentInfo.gasUsed.CirclePaymasterIntegration = {
+    gasUsed: circleReceipt.gasUsed.toString(),
+    gasPrice: circleReceipt.gasPrice.toString(),
+    totalCost: (BigInt(circleReceipt.gasUsed) * BigInt(circleReceipt.gasPrice)).toString(),
+  };
+
+  // Save deployment info
+  const deploymentsDir = path.resolve("deployments");
+  if (!fs.existsSync(deploymentsDir)) {
+    fs.mkdirSync(deploymentsDir);
+  }
+  const filePath = path.join(deploymentsDir, `deployment-${hre.network.name}-${Date.now()}.json`);
+  fs.writeFileSync(filePath, JSON.stringify(deploymentInfo, null, 2));
+  console.log(`\nDeployment info saved to ${filePath}`);
+  console.log("\n=== UPDATE YOUR BOTS/SERVER WITH THESE ADDRESSES ===");
+  console.log("LiquidationBot:", deploymentInfo.contracts.LiquidationBot);
+  console.log("FlashArbitrage:", deploymentInfo.contracts.FlashArbitrage);
+  console.log("CirclePaymasterIntegration:", deploymentInfo.contracts.CirclePaymasterIntegration);
+  console.log("=== VERIFY ON POLYGONSCAN.COM ===");
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });

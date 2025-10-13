@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>✨ BOT DASHBOARD (5-Bot System) ✨</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #000 0%, #1a0a1a 50%, #000 100%);
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #ff69b4;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2.5em;
+      text-shadow: 0 0 10px #ff1493;
+    }
+    .bot-container {
+      border: 2px solid #ff1493;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 40px;
+      background: rgba(0,0,0,0.85);
+      box-shadow: 0 0 20px rgba(255, 20, 147, 0.3);
+    }
+    .bot-header {
+      font-size: 1.8em;
+      color: #ff69b4;
+      margin-bottom: 15px;
+      text-align: center;
+      text-shadow: 0 0 5px #ff1493;
+    }
+    .status {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 15px;
+      font-size: 1.2em;
+    }
+    .status span {
+      font-weight: bold;
+      color: #ff69b4;
+    }
+    .status.RUNNING { color: #00ff00; }
+    .status.STOPPED { color: #ff0000; }
+    .status.DISCONNECTED { color: #ff6600; }
+    button {
+      padding: 12px 30px;
+      font-size: 1.1em;
+      border-radius: 25px;
+      border: 2px solid #ff1493;
+      cursor: pointer;
+      margin: 5px;
+      color: white;
+      background: linear-gradient(45deg, #ff1493, #ff69b4);
+      transition: all 0.3s ease;
+      font-family: 'Courier New', monospace;
+    }
+    button:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px #ff1493;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-stop {
+      background: linear-gradient(45deg, #660000, #ff1493);
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    .info-card {
+      background: rgba(255, 20, 147, 0.1);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      border: 1px solid rgba(255, 20, 147, 0.3);
+    }
+    .info-label {
+      font-size: 0.9em;
+      color: #ff69b4;
+      margin-bottom: 5px;
+    }
+    .info-value {
+      font-size: 1.5em;
+      font-weight: 700;
+      color: #ffc0cb;
+      word-break: break-all;
+    }
+    .logs {
+      background: rgba(0, 0, 0, 0.9);
+      border: 2px solid #ff1493;
+      padding: 15px;
+      height: 250px;
+      overflow-y: auto;
+      border-radius: 15px;
+      font-family: 'Courier New', monospace;
+      color: #ffc0cb;
+      font-size: 0.9em;
+    }
+    .log {
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255, 20, 147, 0.1);
+    }
+    .log:last-child {
+      border-bottom: none;
+    }
+    .connection-status {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.9em;
+    }
+    .connected {
+      background: rgba(0, 255, 0, 0.2);
+      border: 1px solid #00ff00;
+    }
+    .disconnected {
+      background: rgba(255, 0, 0, 0.2);
+      border: 1px solid #ff0000;
+    }
+  </style>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+  <div class="connection-status" id="connectionStatus">Connecting...</div>
+  
+  <h1>✨ BOT DASHBOARD (5-Bot System) ✨</h1>
+
+  <!-- Polygon Scalper Bot Section -->
+  <div class="bot-container" id="polyBotContainer">
+    <div class="bot-header">🎯 Polygon Scalper Bot</div>
+    <div class="status">Status: <span id="polyStatus" class="STOPPED">STOPPED</span></div>
+    <div style="text-align:center;">
+      <button id="polyStartBtn">START</button>
+      <button id="polyStopBtn" class="btn-stop" disabled>STOP</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">Current Price</div>
+        <div class="info-value" id="polyPrice">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Active Position</div>
+        <div class="info-value" id="polyPosition">NONE</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Total Trades</div>
+        <div class="info-value" id="polyTrades">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Total PnL</div>
+        <div class="info-value" id="polyTotalPnL">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Unrealized PnL</div>
+        <div class="info-value" id="polyUnrealizedPnL">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Wallet Balance</div>
+        <div class="info-value" id="polyBalance">Loading...</div>
+      </div>
+    </div>
+    <div class="logs" id="polyLogs">Waiting for bot to start...</div>
+  </div>
+
+  <!-- Liquidation Bot Section -->
+  <div class="bot-container" id="liquidationBotContainer">
+    <div class="bot-header">💸 Aave Liquidation Bot</div>
+    <div class="status">Status: <span id="liqStatus" class="STOPPED">STOPPED</span></div>
+    <div style="text-align:center;">
+      <button id="liqStartBtn">START</button>
+      <button id="liqStopBtn" class="btn-stop" disabled>STOP</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">Last Liquidation Tx</div>
+        <div class="info-value" id="liqLastTx">N/A</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Last Profit</div>
+        <div class="info-value" id="liqLastProfit">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Total Liquidations</div>
+        <div class="info-value" id="liqTotalLiq">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Contract Address</div>
+        <div class="info-value" id="liqContract">0xf227...7FCf</div>
+      </div>
+    </div>
+    <div class="logs" id="liqLogs">Waiting for bot to start...</div>
+  </div>
+
+  <!-- Flash Loan Bot Section -->
+  <div class="bot-container" id="flashLoanBotContainer">
+    <div class="bot-header">⚡ Flash Loan Liquidation Bot</div>
+    <div class="status">Status: <span id="flashStatus" class="STOPPED">STOPPED</span></div>
+    <div style="text-align:center;">
+      <button id="flashStartBtn">START</button>
+      <button id="flashStopBtn" class="btn-stop" disabled>STOP</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">Total Scans</div>
+        <div class="info-value" id="flashScans">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Opportunities Found</div>
+        <div class="info-value" id="flashOpps">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Executed Trades</div>
+        <div class="info-value" id="flashExecuted">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Successful Trades</div>
+        <div class="info-value" id="flashSuccessful">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Success Rate</div>
+        <div class="info-value" id="flashSuccessRate">0%</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Net Profit</div>
+        <div class="info-value" id="flashProfit">$0.00</div>
+      </div>
+    </div>
+    <div class="logs" id="flashLogs">Waiting for bot to start...</div>
+  </div>
+
+  <!-- MEV Bot Section -->
+  <div class="bot-container" id="mevBotContainer">
+    <div class="bot-header">🔍 MEV Bot</div>
+    <div class="status">Status: <span id="mevStatus" class="STOPPED">STOPPED</span></div>
+    <div style="text-align:center;">
+      <button id="mevStartBtn">START</button>
+      <button id="mevStopBtn" class="btn-stop" disabled>STOP</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">Total Scans</div>
+        <div class="info-value" id="mevScans">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Opportunities Found</div>
+        <div class="info-value" id="mevOpps">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Successful MEV</div>
+        <div class="info-value" id="mevSuccessful">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Net Profit</div>
+        <div class="info-value" id="mevProfit">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Success Rate</div>
+        <div class="info-value" id="mevSuccessRate">0%</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Gas Spent</div>
+        <div class="info-value" id="mevGasSpent">$0.00</div>
+      </div>
+    </div>
+    <div class="logs" id="mevLogs">Waiting for bot to start...</div>
+  </div>
+
+  <!-- Yield Farming Bot Section -->
+  <div class="bot-container" id="yieldBotContainer">
+    <div class="bot-header">🌾 Yield Farming Bot</div>
+    <div class="status">Status: <span id="yieldStatus" class="STOPPED">STOPPED</span></div>
+    <div style="text-align:center;">
+      <button id="yieldStartBtn">START</button>
+      <button id="yieldStopBtn" class="btn-stop" disabled>STOP</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">Active Positions</div>
+        <div class="info-value" id="yieldPositions">0</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Total Deposited</div>
+        <div class="info-value" id="yieldDeposited">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Total Earned</div>
+        <div class="info-value" id="yieldEarned">$0.00</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">ROI</div>
+        <div class="info-value" id="yieldROI">0%</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Rebalances</div>
+        <div class="info-value" id="yieldRebalances">0</div>
+      </div>
+    </div>
+    <div class="logs" id="yieldLogs">Waiting for bot to start...</div>
+  </div>
+
+  <!-- Contract Info Section -->
+  <div class="bot-container">
+    <div class="bot-header">📋 Contract Addresses</div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">LiquidationBot</div>
+        <div class="info-value">0xf2273935B9e4eDC6dA4cEf751fE53Cb4b84C7FCf</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">FlashLoanLiquidator</div>
+        <div class="info-value" id="flashContract">Deploy First</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">FlashArbitrage</div>
+        <div class="info-value">0xd3a76c5064D9BF9C6D3055c895d7c3221225A7d8</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">CirclePaymaster</div>
+        <div class="info-value">0x7AEeeCF1DB2e45FD9fBdf27a1bb7A7e13E4DB533</div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<script>
+  // Poly bot elements
+  const polyStatus = document.getElementById('polyStatus');
+  const polyStartBtn = document.getElementById('polyStartBtn');
+  const polyStopBtn = document.getElementById('polyStopBtn');
+  const polyPrice = document.getElementById('polyPrice');
+  const polyPosition = document.getElementById('polyPosition');
+  const polyTrades = document.getElementById('polyTrades');
+  const polyTotalPnL = document.getElementById('polyTotalPnL');
+  const polyUnrealizedPnL = document.getElementById('polyUnrealizedPnL');
+  const polyLogs = document.getElementById('polyLogs');
+  const polyBalance = document.getElementById('polyBalance');
+
+  // Liquidation bot elements
+  const liqStatus = document.getElementById('liqStatus');
+  const liqStartBtn = document.getElementById('liqStartBtn');
+  const liqStopBtn = document.getElementById('liqStopBtn');
+  const liqLastTx = document.getElementById('liqLastTx');
+  const liqLastProfit = document.getElementById('liqLastProfit');
+  const liqTotalLiq = document.getElementById('liqTotalLiq');
+  const liqLogs = document.getElementById('liqLogs');
+
+  // Flash loan bot elements
+  const flashStatus = document.getElementById('flashStatus');
+  const flashStartBtn = document.getElementById('flashStartBtn');
+  const flashStopBtn = document.getElementById('flashStopBtn');
+  const flashScans = document.getElementById('flashScans');
+  const flashOpps = document.getElementById('flashOpps');
+  const flashExecuted = document.getElementById('flashExecuted');
+  const flashSuccessful = document.getElementById('flashSuccessful');
+  const flashSuccessRate = document.getElementById('flashSuccessRate');
+  const flashProfit = document.getElementById('flashProfit');
+  const flashLogs = document.getElementById('flashLogs');
+
+  // MEV bot elements
+  const mevStatus = document.getElementById('mevStatus');
+  const mevStartBtn = document.getElementById('mevStartBtn');
+  const mevStopBtn = document.getElementById('mevStopBtn');
+  const mevScans = document.getElementById('mevScans');
+  const mevOpps = document.getElementById('mevOpps');
+  const mevSuccessful = document.getElementById('mevSuccessful');
+  const mevProfit = document.getElementById('mevProfit');
+  const mevSuccessRate = document.getElementById('mevSuccessRate');
+  const mevGasSpent = document.getElementById('mevGasSpent');
+  const mevLogs = document.getElementById('mevLogs');
+
+  // Yield bot elements
+  const yieldStatus = document.getElementById('yieldStatus');
+  const yieldStartBtn = document.getElementById('yieldStartBtn');
+  const yieldStopBtn = document.getElementById('yieldStopBtn');
+  const yieldPositions = document.getElementById('yieldPositions');
+  const yieldDeposited = document.getElementById('yieldDeposited');
+  const yieldEarned = document.getElementById('yieldEarned');
+  const yieldROI = document.getElementById('yieldROI');
+  const yieldRebalances = document.getElementById('yieldRebalances');
+  const yieldLogs = document.getElementById('yieldLogs');
+
+  const connectionStatus = document.getElementById('connectionStatus');
+
+  let totalLiquidations = 0;
+  let ws;
+  let isConnected = false;
+
+  function connectWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+    ws.onopen = () => {
+      console.log('WebSocket connected');
+      connectionStatus.textContent = 'Connected';
+      connectionStatus.className = 'connection-status connected';
+      isConnected = true;
+      logMessage('poly', 'WebSocket connected');
+      logMessage('liquidation', 'WebSocket connected');
+      logMessage('flashLoan', 'WebSocket connected');
+      logMessage('mev', 'WebSocket connected');
+      logMessage('yield', 'WebSocket connected');
+      
+      polyStartBtn.disabled = false;
+      liqStartBtn.disabled = false;
+      flashStartBtn.disabled = false;
+      mevStartBtn.disabled = false;
+      yieldStartBtn.disabled = false;
+    };
+
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      const bot = msg.bot;
+
+      if (!bot) return;
+
+      if (msg.type === 'status') {
+        if (bot === 'poly') {
+          const running = msg.data.isRunning;
+          polyStatus.textContent = running ? 'RUNNING' : 'STOPPED';
+          polyStatus.className = running ? 'status RUNNING' : 'status STOPPED';
+          polyStartBtn.disabled = running;
+          polyStopBtn.disabled = !running;
+        } else if (bot === 'liquidation') {
+          const running = msg.data.isRunning;
+          liqStatus.textContent = running ? 'RUNNING' : 'STOPPED';
+          liqStatus.className = running ? 'status RUNNING' : 'status STOPPED';
+          liqStartBtn.disabled = running;
+          liqStopBtn.disabled = !running;
+        } else if (bot === 'flashLoan') {
+          const data = msg.data;
+          const running = data.isRunning;
+          flashStatus.textContent = running ? 'RUNNING' : 'STOPPED';
+          flashStatus.className = running ? 'status RUNNING' : 'status STOPPED';
+          flashStartBtn.disabled = running;
+          flashStopBtn.disabled = !running;
+          
+          flashScans.textContent = data.totalScans || 0;
+          flashOpps.textContent = data.totalOpportunities || 0;
+          flashExecuted.textContent = data.executedTrades || 0;
+          flashSuccessful.textContent = data.successfulTrades || 0;
+          flashSuccessRate.textContent = data.successRate ? `${data.successRate}%` : '0%';
+          flashProfit.textContent = `$${data.netProfit || '0.00'}`;
+        } else if (bot === 'mev') {
+          const data = msg.data;
+          const running = data.isRunning;
+          mevStatus.textContent = running ? 'RUNNING' : 'STOPPED';
+          mevStatus.className = running ? 'status RUNNING' : 'status STOPPED';
+          mevStartBtn.disabled = running;
+          mevStopBtn.disabled = !running;
+          
+          mevScans.textContent = data.totalScans || 0;
+          mevOpps.textContent = data.mevOpportunities || 0;
+          mevSuccessful.textContent = data.successfulMEV || 0;
+          mevProfit.textContent = `$${data.netProfit || '0.00'}`;
+          mevSuccessRate.textContent = data.successRate ? `${data.successRate}%` : '0%';
+          mevGasSpent.textContent = `$${data.gasSpent || '0.00'}`;
+        } else if (bot === 'yield') {
+          const data = msg.data;
+          const running = data.isRunning;
+          yieldStatus.textContent = running ? 'RUNNING' : 'STOPPED';
+          yieldStatus.className = running ? 'status RUNNING' : 'status STOPPED';
+          yieldStartBtn.disabled = running;
+          yieldStopBtn.disabled = !running;
+          
+          yieldPositions.textContent = data.activePositions || 0;
+          yieldDeposited.textContent = `$${data.totalDeposited || '0.00'}`;
+          yieldEarned.textContent = `$${data.netProfit || '0.00'}`;
+          yieldROI.textContent = data.roi ? `${data.roi}%` : '0%';
+          yieldRebalances.textContent = data.rebalances || 0;
+        }
+      }
+
+      if (msg.type === 'log') {
+        logMessage(bot, msg.data.message);
+      }
+
+      if (bot === 'poly') {
+        if (msg.type === 'update') {
+          const data = msg.data;
+          polyPrice.textContent = `$${data.price.toFixed(4)}`;
+          polyPosition.textContent = data.position ? data.position.type : 'NONE';
+          polyTrades.textContent = data.trades;
+          polyTotalPnL.textContent = `$${data.totalPnL.toFixed(4)}`;
+          polyUnrealizedPnL.textContent = `$${data.unrealizedPnL.toFixed(4)}`;
+        }
+      } else if (bot === 'liquidation') {
+        if (msg.type === 'liquidation') {
+          const { txHash, profit } = msg.data;
+          liqLastTx.textContent = txHash.substring(0, 10) + '...';
+          liqLastProfit.textContent = `$${parseFloat(profit).toFixed(4)}`;
+          totalLiquidations++;
+          liqTotalLiq.textContent = totalLiquidations;
+          logMessage('liquidation', `Liquidation executed: ${txHash} Profit: $${profit}`);
+        }
+      } else if (bot === 'flashLoan') {
+        if (msg.type === 'liquidation') {
+          const data = msg.data;
+          logMessage('flashLoan', `Flash Loan Executed! Borrower: ${data.borrower.substring(0,10)}... Profit: $${data.profit}`);
+        }
+      } else if (bot === 'mev') {
+        if (msg.type === 'update') {
+          // Additional updates if needed beyond status
+          const data = msg.data;
+          // e.g., mevLogs updates or custom events
+        }
+      } else if (bot === 'yield') {
+        if (msg.type === 'update') {
+          // Additional updates if needed beyond status
+          const data = msg.data;
+          // e.g., yieldLogs updates or custom events
+        }
+      }
+    };
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+      connectionStatus.textContent = 'Disconnected';
+      connectionStatus.className = 'connection-status disconnected';
+      isConnected = false;
+      
+      polyStartBtn.disabled = true;
+      polyStopBtn.disabled = true;
+      liqStartBtn.disabled = true;
+      liqStopBtn.disabled = true;
+      flashStartBtn.disabled = true;
+      flashStopBtn.disabled = true;
+      mevStartBtn.disabled = true;
+      mevStopBtn.disabled = true;
+      yieldStartBtn.disabled = true;
+      yieldStopBtn.disabled = true;
+      
+      polyStatus.textContent = 'DISCONNECTED';
+      liqStatus.textContent = 'DISCONNECTED';
+      flashStatus.textContent = 'DISCONNECTED';
+      mevStatus.textContent = 'DISCONNECTED';
+      yieldStatus.textContent = 'DISCONNECTED';
+      polyStatus.className = 'status DISCONNECTED';
+      liqStatus.className = 'status DISCONNECTED';
+      flashStatus.className = 'status DISCONNECTED';
+      mevStatus.className = 'status DISCONNECTED';
+      yieldStatus.className = 'status DISCONNECTED';
+      
+      logMessage('poly', 'WebSocket disconnected');
+      logMessage('liquidation', 'WebSocket disconnected');
+      logMessage('flashLoan', 'WebSocket disconnected');
+      logMessage('mev', 'WebSocket disconnected');
+      logMessage('yield', 'WebSocket disconnected');
+      
+      setTimeout(connectWebSocket, 3000);
+    };
+
+    ws.onerror = (err) => {
+      console.error('WebSocket error:', err);
+      connectionStatus.textContent = 'Error';
+      connectionStatus.className = 'connection-status disconnected';
+    };
+  }
+
+  function logMessage(bot, msg) {
+    const p = document.createElement('div');
+    p.className = 'log';
+    p.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    
+    if (bot === 'poly') {
+      polyLogs.appendChild(p);
+      polyLogs.scrollTop = polyLogs.scrollHeight;
+    } else if (bot === 'liquidation') {
+      liqLogs.appendChild(p);
+      liqLogs.scrollTop = liqLogs.scrollHeight;
+    } else if (bot === 'flashLoan') {
+      flashLogs.appendChild(p);
+      flashLogs.scrollTop = flashLogs.scrollHeight;
+    } else if (bot === 'mev') {
+      mevLogs.appendChild(p);
+      mevLogs.scrollTop = mevLogs.scrollHeight;
+    } else if (bot === 'yield') {
+      yieldLogs.appendChild(p);
+      yieldLogs.scrollTop = yieldLogs.scrollHeight;
+    }
+  }
+
+  polyStartBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'poly', command: 'start' }));
+    }
+  };
+  
+  polyStopBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'poly', command: 'stop' }));
+    }
+  };
+  
+  liqStartBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'liquidation', command: 'start' }));
+    }
+  };
+  
+  liqStopBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'liquidation', command: 'stop' }));
+    }
+  };
+
+  flashStartBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'flashLoan', command: 'start' }));
+    }
+  };
+  
+  flashStopBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'flashLoan', command: 'stop' }));
+    }
+  };
+
+  // MEV bot handlers
+  mevStartBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'mev', command: 'start' }));
+    }
+  };
+  
+  mevStopBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'mev', command: 'stop' }));
+    }
+  };
+
+  // Yield bot handlers
+  yieldStartBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'yield', command: 'start' }));
+    }
+  };
+  
+  yieldStopBtn.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ bot: 'yield', command: 'stop' }));
+    }
+  };
+
+  connectWebSocket();
+</script>
+</body>
+</html>

@@ -1,0 +1,758 @@
+[
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x3F5228d0e7D75467366be7De2c31D0d098bA2C23",
+    "fee": 500,
+    "liquidity": "72592403742519"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0x5f69C2ec01c22843f8273838d570243fd1963014",
+    "fee": 500,
+    "liquidity": "49794442398891651890"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x45dDa9cb7c25131DF268515131f647d726f50608",
+    "fee": 500,
+    "liquidity": "24570702989817994"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0xeEF1A9507B3D505f0062f2be9453981255b503c8",
+    "fee": 500,
+    "liquidity": "321165604705"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0xA374094527e1673A86dE625aa59517c5dE346d32",
+    "fee": 500,
+    "liquidity": "1564392308649650657"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x94Ab9E4553fFb839431E37CC79ba8905f45BfBeA",
+    "fee": 3000,
+    "liquidity": "685157631970329859"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0xa236278beC0e0677A48527340cfB567b4E6e9AdC",
+    "fee": 3000,
+    "liquidity": "21976586689476979"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x74D3c85df4dbd03c7C12f7649FAa6457610e7604",
+    "fee": 3000,
+    "liquidity": "73996562397250379"
+  },
+  {
+    "collateralAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "collateralSymbol": "USDC",
+    "debtAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "debtSymbol": "CRV",
+    "pool": "0xEa8a6F1e5D53C89A00718b7ecDCeF70592a4b3F2",
+    "fee": 3000,
+    "liquidity": "2158280523790373"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0x3F5228d0e7D75467366be7De2c31D0d098bA2C23",
+    "fee": 500,
+    "liquidity": "72592403742519"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0x88aAEed1fCFCA2Eda30749Afa9ad45A75c80E292",
+    "fee": 3000,
+    "liquidity": "13536816436918639277"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x4CcD010148379ea531D6C587CfDd60180196F9b1",
+    "fee": 3000,
+    "liquidity": "410019545875732773"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0x33016DF701b323c33cc027146c6a9e0997B2a923",
+    "fee": 3000,
+    "liquidity": "51123767283"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0x9B08288C3Be4F62bbf8d1C20Ac9C5e6f9467d8B7",
+    "fee": 500,
+    "liquidity": "15113411170756660936"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x3c92bd9596E6aca8cfa29ec733ebe0c189bec1F3",
+    "fee": 3000,
+    "liquidity": "29530958137115746"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0x20fB28b6209eD80eeE40894BAA9a199C07B03e55",
+    "fee": 3000,
+    "liquidity": "61997519093040027"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x7ACF7Fc43677739eA451AA561c44c80c59087391",
+    "fee": 3000,
+    "liquidity": "30053750450301533"
+  },
+  {
+    "collateralAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "collateralSymbol": "USDT",
+    "debtAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "debtSymbol": "CRV",
+    "pool": "0x15729E1eAB9C8C4E4cBDe4A510552d221A298d9d",
+    "fee": 10000,
+    "liquidity": "951935359819165"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0x5f69C2ec01c22843f8273838d570243fd1963014",
+    "fee": 500,
+    "liquidity": "49794442398891651890"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x88aAEed1fCFCA2Eda30749Afa9ad45A75c80E292",
+    "fee": 3000,
+    "liquidity": "13536816436918639277"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x6baD0f9a89Ca403bb91d253D385CeC1A2b6eca97",
+    "fee": 3000,
+    "liquidity": "95683584055398255251"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0xd0beb9570bC3d2AF7FA461dFD3c75cC3a34f95e2",
+    "fee": 3000,
+    "liquidity": "39778336183764"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0xFE530931dA161232Ec76A7c3bEA7D36cF3811A0d",
+    "fee": 3000,
+    "liquidity": "916677958611854984782418"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x153D9ecFbe79FFecdB2aACfab5Abc4756F5f0CF0",
+    "fee": 3000,
+    "liquidity": "311781853923423169167"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0xd20f057B05F1D62c1fe306f6EE77ab4c8fD7e2FB",
+    "fee": 3000,
+    "liquidity": "2249697445700359379"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x23bB918dc4C9C968b01ac87858880E14A7C89188",
+    "fee": 3000,
+    "liquidity": "104690186786758204616"
+  },
+  {
+    "collateralAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "collateralSymbol": "DAI",
+    "debtAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "debtSymbol": "CRV",
+    "pool": "0x60ed64A53c15460a7b6409779cd89c3A74876f7d",
+    "fee": 10000,
+    "liquidity": "7738137905505710660"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0x45dDa9cb7c25131DF268515131f647d726f50608",
+    "fee": 500,
+    "liquidity": "24570702989817994"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x4CcD010148379ea531D6C587CfDd60180196F9b1",
+    "fee": 3000,
+    "liquidity": "410019545875732773"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0x6baD0f9a89Ca403bb91d253D385CeC1A2b6eca97",
+    "fee": 3000,
+    "liquidity": "95683584055398255251"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0x50eaEDB835021E4A108B7290636d62E9765cc6d7",
+    "fee": 500,
+    "liquidity": "5244313966159703"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0x167384319B41F7094e62f7506409Eb38079AbfF8",
+    "fee": 3000,
+    "liquidity": "34342797096047256927401"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x3e31AB7f37c048FC6574189135D108df80F0ea26",
+    "fee": 3000,
+    "liquidity": "10043409583274043974947"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0x2aCeda63B5e958c45bd27d916ba701BC1DC08F7a",
+    "fee": 3000,
+    "liquidity": "2999311308818973800309"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x357faF5843c7FD7fb4E34FBEabDAc16eabE8a5bc",
+    "fee": 3000,
+    "liquidity": "1857080991199135564099"
+  },
+  {
+    "collateralAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "collateralSymbol": "WETH",
+    "debtAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "debtSymbol": "CRV",
+    "pool": "0xFC99D1c02D27DE07DfE0dCd878CDe86ee59c5f6B",
+    "fee": 3000,
+    "liquidity": "2719659283373803289145"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0xeEF1A9507B3D505f0062f2be9453981255b503c8",
+    "fee": 500,
+    "liquidity": "321165604705"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x33016DF701b323c33cc027146c6a9e0997B2a923",
+    "fee": 3000,
+    "liquidity": "51123767283"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0xd0beb9570bC3d2AF7FA461dFD3c75cC3a34f95e2",
+    "fee": 3000,
+    "liquidity": "39778336183764"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x50eaEDB835021E4A108B7290636d62E9765cc6d7",
+    "fee": 500,
+    "liquidity": "5244313966159703"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0x642F28a89fa9d0Fa30e664F71804Bfdd7341D21f",
+    "fee": 3000,
+    "liquidity": "15798365531487471"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x0c61D1E9bBEC03cA9d1cA2Db0C94fa08AC91Ad5a",
+    "fee": 3000,
+    "liquidity": "105533336445874"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0x141688f5EAB27CBa15b5588f011bdEfc25F9Eae6",
+    "fee": 3000,
+    "liquidity": "250564624119251"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x17d0fFa6292c68F3edA04Cae4D5752A2d5dDe650",
+    "fee": 3000,
+    "liquidity": "6942289895112"
+  },
+  {
+    "collateralAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "collateralSymbol": "WBTC",
+    "debtAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "debtSymbol": "CRV",
+    "pool": "0xd738aFf65485Ec1A3726E28Bf8A9D0cF47849842",
+    "fee": 10000,
+    "liquidity": "474591068699"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0xA374094527e1673A86dE625aa59517c5dE346d32",
+    "fee": 500,
+    "liquidity": "1564392308649650657"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x9B08288C3Be4F62bbf8d1C20Ac9C5e6f9467d8B7",
+    "fee": 500,
+    "liquidity": "15113411170756660936"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0xFE530931dA161232Ec76A7c3bEA7D36cF3811A0d",
+    "fee": 3000,
+    "liquidity": "916677958611854984782418"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x167384319B41F7094e62f7506409Eb38079AbfF8",
+    "fee": 3000,
+    "liquidity": "34342797096047256927401"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0x642F28a89fa9d0Fa30e664F71804Bfdd7341D21f",
+    "fee": 3000,
+    "liquidity": "15798365531487471"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x0A28C2F5E0E8463E047C203F00F649812aE67E4f",
+    "fee": 500,
+    "liquidity": "360584030187673420358490"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0xa9077cDB3D13F45B8B9d87C43E11bCe0e73d8631",
+    "fee": 3000,
+    "liquidity": "87950415972621775409497"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x7f9121B4f4E040fd066e9Dc5C250Cf9B4338D5BC",
+    "fee": 3000,
+    "liquidity": "275981158702644191983392"
+  },
+  {
+    "collateralAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "collateralSymbol": "WMATIC",
+    "debtAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "debtSymbol": "CRV",
+    "pool": "0x4D05f2A005e6F36633778416764E82d1D12E7fbb",
+    "fee": 3000,
+    "liquidity": "256248282912246939010729"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0x94Ab9E4553fFb839431E37CC79ba8905f45BfBeA",
+    "fee": 3000,
+    "liquidity": "685157631970329859"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x3c92bd9596E6aca8cfa29ec733ebe0c189bec1F3",
+    "fee": 3000,
+    "liquidity": "29530958137115746"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0x153D9ecFbe79FFecdB2aACfab5Abc4756F5f0CF0",
+    "fee": 3000,
+    "liquidity": "311781853923423169167"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x3e31AB7f37c048FC6574189135D108df80F0ea26",
+    "fee": 3000,
+    "liquidity": "10043409583274043974947"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0x0c61D1E9bBEC03cA9d1cA2Db0C94fa08AC91Ad5a",
+    "fee": 3000,
+    "liquidity": "105533336445874"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0x0A28C2F5E0E8463E047C203F00F649812aE67E4f",
+    "fee": 500,
+    "liquidity": "360584030187673420358490"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0xfaE91e08188332ED6Ea09b314BBE3FC6cD1432C1",
+    "fee": 10000,
+    "liquidity": "6460030971631779726353"
+  },
+  {
+    "collateralAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "collateralSymbol": "LINK",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0x089e923496033B8FcD578423Ea37aA69C083bD83",
+    "fee": 10000,
+    "liquidity": "8037416407733967972737"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0xa236278beC0e0677A48527340cfB567b4E6e9AdC",
+    "fee": 3000,
+    "liquidity": "21976586689476979"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x20fB28b6209eD80eeE40894BAA9a199C07B03e55",
+    "fee": 3000,
+    "liquidity": "61997519093040027"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0xd20f057B05F1D62c1fe306f6EE77ab4c8fD7e2FB",
+    "fee": 3000,
+    "liquidity": "2249697445700359379"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x2aCeda63B5e958c45bd27d916ba701BC1DC08F7a",
+    "fee": 3000,
+    "liquidity": "2999311308818973800309"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0x141688f5EAB27CBa15b5588f011bdEfc25F9Eae6",
+    "fee": 3000,
+    "liquidity": "250564624119251"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0xa9077cDB3D13F45B8B9d87C43E11bCe0e73d8631",
+    "fee": 3000,
+    "liquidity": "87950415972621775409497"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0xfaE91e08188332ED6Ea09b314BBE3FC6cD1432C1",
+    "fee": 10000,
+    "liquidity": "6460030971631779726353"
+  },
+  {
+    "collateralAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "collateralSymbol": "AAVE",
+    "debtAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "debtSymbol": "UNI",
+    "pool": "0xAD49B88d538ab56d374A7af1B1f34d56f35088fd",
+    "fee": 3000,
+    "liquidity": "24609621990337734"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0x74D3c85df4dbd03c7C12f7649FAa6457610e7604",
+    "fee": 3000,
+    "liquidity": "73996562397250379"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x7ACF7Fc43677739eA451AA561c44c80c59087391",
+    "fee": 3000,
+    "liquidity": "30053750450301533"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0x23bB918dc4C9C968b01ac87858880E14A7C89188",
+    "fee": 3000,
+    "liquidity": "104690186786758204616"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0x357faF5843c7FD7fb4E34FBEabDAc16eabE8a5bc",
+    "fee": 3000,
+    "liquidity": "1857080991199135564099"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0x17d0fFa6292c68F3edA04Cae4D5752A2d5dDe650",
+    "fee": 3000,
+    "liquidity": "6942289895112"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0x7f9121B4f4E040fd066e9Dc5C250Cf9B4338D5BC",
+    "fee": 3000,
+    "liquidity": "275981158702644191983392"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",
+    "debtSymbol": "LINK",
+    "pool": "0x089e923496033B8FcD578423Ea37aA69C083bD83",
+    "fee": 10000,
+    "liquidity": "8037416407733967972737"
+  },
+  {
+    "collateralAsset": "0xb33EaAd8d922B1083446DC23f610c2567fB5180f",
+    "collateralSymbol": "UNI",
+    "debtAsset": "0xD6DF932A45C0f255f85145f286eA0b292B21C90B",
+    "debtSymbol": "AAVE",
+    "pool": "0xAD49B88d538ab56d374A7af1B1f34d56f35088fd",
+    "fee": 3000,
+    "liquidity": "24609621990337734"
+  },
+  {
+    "collateralAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "collateralSymbol": "CRV",
+    "debtAsset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "debtSymbol": "USDC",
+    "pool": "0xEa8a6F1e5D53C89A00718b7ecDCeF70592a4b3F2",
+    "fee": 3000,
+    "liquidity": "2158280523790373"
+  },
+  {
+    "collateralAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "collateralSymbol": "CRV",
+    "debtAsset": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+    "debtSymbol": "USDT",
+    "pool": "0x15729E1eAB9C8C4E4cBDe4A510552d221A298d9d",
+    "fee": 10000,
+    "liquidity": "951935359819165"
+  },
+  {
+    "collateralAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "collateralSymbol": "CRV",
+    "debtAsset": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+    "debtSymbol": "DAI",
+    "pool": "0x60ed64A53c15460a7b6409779cd89c3A74876f7d",
+    "fee": 10000,
+    "liquidity": "7738137905505710660"
+  },
+  {
+    "collateralAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "collateralSymbol": "CRV",
+    "debtAsset": "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",
+    "debtSymbol": "WETH",
+    "pool": "0xFC99D1c02D27DE07DfE0dCd878CDe86ee59c5f6B",
+    "fee": 3000,
+    "liquidity": "2719659283373803289145"
+  },
+  {
+    "collateralAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "collateralSymbol": "CRV",
+    "debtAsset": "0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",
+    "debtSymbol": "WBTC",
+    "pool": "0xd738aFf65485Ec1A3726E28Bf8A9D0cF47849842",
+    "fee": 10000,
+    "liquidity": "474591068699"
+  },
+  {
+    "collateralAsset": "0x172370d5Cd63279eFa6d502DAB29171933a610AF",
+    "collateralSymbol": "CRV",
+    "debtAsset": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "debtSymbol": "WMATIC",
+    "pool": "0x4D05f2A005e6F36633778416764E82d1D12E7fbb",
+    "fee": 3000,
+    "liquidity": "256248282912246939010729"
+  }
+]

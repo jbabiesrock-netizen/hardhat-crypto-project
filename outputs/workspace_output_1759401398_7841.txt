@@ -1,0 +1,7 @@
+total 8
+drwxr-xr-x 4 root root   88 Oct  2 10:36 .
+drwxr-xr-x 1 root root  137 Oct  2 10:35 ..
+-rw-r--r-- 1 root root  646 Oct  2 10:36 .env.example
+drwxr-xr-x 2 root root   30 Oct  2 10:36 logs
+drwxr-xr-x 2 root root  106 Oct  2 10:36 outputs
+-rw-r--r-- 1 root root 1388 Oct  2 10:35 todo.md

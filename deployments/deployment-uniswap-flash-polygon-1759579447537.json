@@ -1,0 +1,8 @@
+{
+  "UniswapFlashLiquidator": "0x1F287D03eC7362E2BfBA33808a01fbccCED207E2",
+  "AavePool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+  "UniswapRouter": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+  "Deployer": "0xf0Fd2F7AeE08D91A5E20d5bB767Db2a6c75433eF",
+  "Network": "polygon",
+  "Timestamp": "2025-10-04T12:04:07.468Z"
+}
