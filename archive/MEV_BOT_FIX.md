@@ -1,5 +1,3 @@
-# MEV Bot Issue & Solutions
-
 ## Current Problem
 
 **Error:** `⚠️ WebSocket not available, cannot monitor pending txs`
