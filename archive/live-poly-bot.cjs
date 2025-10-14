@@ -1,7 +1,6 @@
 const { ethers } = require('ethers');
 const { EventEmitter } = require('events');
-const { createProvider } = require('./utils/provider.js');
-const TI = require('technicalindicators'); // UPGRADE: npm install technicalindicators for RSI
+const { createProvider } = require('./utils/provider');
 require('dotenv').config();
 
 function sleep(ms) {
@@ -13,13 +12,11 @@ class PolygonScalperBot extends EventEmitter {
     super();
     this.provider = createProvider(
       config.rpcUrl || process.env.POLYGON_RPC_URL,
-      config.wsUrl || process.env.POLYGON_WS_URL  // UPGRADE: Ensure WS for low latency
+      config.wsUrl || process.env.POLYGON_WS_URL
     );
     this.wallet = process.env.PRIVATE_KEY
       ? new ethers.Wallet(process.env.PRIVATE_KEY, this.provider)
       : null;
-    
-    // Core state
     this.isRunning = false;
     this.lastError = null;
     this.currentPrice = 0;
@@ -27,74 +24,27 @@ class PolygonScalperBot extends EventEmitter {
     this.netProfit = 0;
     this.successfulTrades = 0;
     this.failedTrades = 0;
-    
-    // Trading parameters - UPGRADE: Tighter controls
-    this.slippageTolerance = config.slippageTolerance || 0.005; // 0.5% slippage (tighter for scalping)
-    this.scoreThreshold = config.scoreThreshold || 0.7; // Renamed from quirky
-    this.minProfitThreshold = config.minProfitThreshold || 0.002; // Min 0.002 MATIC net profit (~$1)
-    this.maxTradePercent = 0.2; // UPGRADE: Max 20% of balance per trade
-    
-    // UPGRADE: Real indicators state
-    this.priceHistory = []; // For RSI (keep last 20 for 14-period)
-    this.swapVolumes = []; // Track volume for spikes (last 20 swaps)
-    this.rsi = null;
-    
-    // Contract addresses (confirmed for Polygon)
-    this.routerAddress = '0xE592427A0AEce92De3Edee1F18E0157C05861564'; // Uniswap V3 SwapRouter02
-    this.quoterAddress = '0x61fFE014bA17989E743c5F6cB21bF9697530B21e'; // QuoterV2
-    this.poolAddress = null;
+    this.routerAddress = '0xE592427A0AEce92De3Edee1F18E0157C05861564'; // Uniswap V3 Router (Polygon)
+    this.quoterAddress = '0x61fFE014bA17989E743c5F6cB21bF9697530B21e'; // Uniswap V3 Quoter V2
+    this.poolAddress = null; // Set dynamically
+    this.minWethBalance = ethers.parseEther('0.01'); // Min for trades
+    this.priceCache = { value: 0, timestamp: 0 };
+    this.cacheDuration = 30000; // 30s cache
     this.wethAddress = process.env.WETH_ADDRESS || '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619';
     this.usdtAddress = process.env.USDT_ADDRESS || '0xc2132D05D31c914a87C6611C10748AEb04B58e8F';
+    this.maticWethRouter = '0xE592427A0AEce92De3Edee1F18E0157C05861564'; // For auto-swap if low WETH
   }
 
-  // ========== REAL INDICATORS (Replaces Quirky) ==========
-  // UPGRADE: RSI + Volume Spike for signals
-  updateIndicators() {
-    if (this.priceHistory.length < 14) return 0; // Need min data for RSI
-
-    // RSI: 14-period on closes (use prices as proxy)
-    const rsiInput = { period: 14, values: this.priceHistory };
-    this.rsi = TI.RSI.calculate(rsiInput)[rsiInput.values.length - 1]; // Latest RSI
-
-    // Volume spike: Avg last 10 swaps vs current
-    const avgVolume = this.swapVolumes.slice(-10).reduce((a, b) => a + b, 0) / 10 || 1;
-    const volumeSpike = this.swapVolumes[this.swapVolumes.length - 1] / avgVolume;
-
-    return { rsi: this.rsi, volumeSpike };
+  async getCachedPrice() {
+    const now = Date.now();
+    if (this.priceCache.value > 0 && (now - this.priceCache.timestamp) < this.cacheDuration) {
+      return this.priceCache.value;
+    }
+    const price = await this.getCurrentPrice();
+    this.priceCache = { value: price, timestamp: now };
+    return price;
   }
 
-  getRSISignal() {
-    if (this.rsi === null) return 0;
-    if (this.rsi < 30) return 1; // Oversold: Buy signal
-    if (this.rsi > 70) return -1; // Overbought: Sell signal
-    return 0;
-  }
-
-  getVolumeSignal() {
-    const indicators = this.updateIndicators();
-    if (!indicators) return 0;
-    return indicators.volumeSpike > 1.5 ? 0.4 : 0; // Spike >1.5x avg: +0.4 to score
-  }
-
-  calculateScore(priceImpact, swapDirection) { // UPGRADE: Direction-aware (1 for buy swap, -1 for sell)
-    const indicators = this.updateIndicators();
-    if (!indicators) return 0;
-
-    const rsiSignal = this.getRSISignal();
-    const volumeSignal = this.getVolumeSignal();
-    const impactSignal = Math.min(priceImpact * 10, 1); // Normalize impact (e.g., 0.1 -> 1)
-
-    // Weighted: 40% RSI (momentum), 30% Impact, 20% Volume, 10% Direction alignment
-    let score = (Math.abs(rsiSignal) * 0.4) + (impactSignal * 0.3) + (volumeSignal * 0.2);
-    
-    // Align with direction: If buy swap (positive direction) and RSI low (buy signal), boost
-    if (swapDirection > 0 && rsiSignal > 0) score += 0.1;
-    else if (swapDirection < 0 && rsiSignal < 0) score += 0.1;
-
-    return Math.min(score, 1); // Cap at 1
-  }
-
-  // ========== PRICE FETCHING (Minor Tweaks) ==========
   async getCurrentPrice() {
     const quoterAbi = [
       'function quoteExactInputSingle((address tokenIn, address tokenOut, uint256 amountIn, uint24 fee, uint160 sqrtPriceLimitX96)) external returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)'
@@ -110,161 +60,277 @@ class PolygonScalperBot extends EventEmitter {
         sqrtPriceLimitX96: 0
       };
       
-      const [amountOut] = await quoter.quoteExactInputSingle.staticCall(params);
-      this.currentPrice = parseFloat(ethers.formatUnits(amountOut, 6));
-      this.priceHistory.push(this.currentPrice);
-      if (this.priceHistory.length > 20) this.priceHistory.shift(); // UPGRADE: Shorter history for faster RSI
-      
-      this.emit('log', `💰 Price: 1 WETH = ${this.currentPrice.toFixed(2)} USDT`);
+      // Use callStatic for view (not staticCall in Ethers v6)
+      const result = await quoter.callStatic.quoteExactInputSingle(params);
+      this.currentPrice = parseFloat(ethers.formatUnits(result[0], 6));
+      this.emit('log', `Real price fetched: 1 WETH = ${this.currentPrice.toFixed(2)} USDT`);
       return this.currentPrice;
     } catch (error) {
       this.lastError = error.message;
-      this.emit('log', `⚠️ Price fetch error: ${error.shortMessage || error.message}`);
+      this.emit('log', `Price fetch error: ${error.shortMessage || error.message}`);
       
-      try {
-        await this.getPriceFromPool(this.wethAddress, this.usdtAddress);
-      } catch (fallbackError) {
-        this.emit('log', `⚠️ Fallback price fetch failed: ${fallbackError.message}`);
-        throw error;
-      }
+      // Fallback to pool
+      return await this.getPriceFromPool();
     }
   }
 
-  async getPriceFromPool(token0, token1) {
-    // ... (unchanged, but add this.poolAddress check)
+  async getPriceFromPool() {
+    const factoryAbi = [
+      'function getPool(address tokenA, address tokenB, uint24 fee) external view returns (address pool)'
+    ];
+    const poolAbi = [
+      'function slot0() external view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked)'
+    ];
+    
+    const factoryAddress = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
+    const factory = new ethers.Contract(factoryAddress, factoryAbi, this.provider);
+    
+    this.poolAddress = await factory.getPool(this.wethAddress, this.usdtAddress, 3000);
+    
     if (this.poolAddress === ethers.ZeroAddress) {
       throw new Error('Pool does not exist');
     }
-    // Rest unchanged
+    
+    const pool = new ethers.Contract(this.poolAddress, poolAbi, this.provider);
+    const slot0 = await pool.slot0();
+    const sqrtPriceX96 = slot0[0];
+    let price = (Number(sqrtPriceX96) ** 2) / (2 ** 192);
+    
+    // Adjust decimals (WETH 18, USDT 6)
+    price *= 10 ** 12;
+    this.currentPrice = price;
+    this.emit('log', `Price from pool: 1 WETH = ${this.currentPrice.toFixed(2)} USDT`);
+    return this.currentPrice;
   }
 
-  // ========== TRADE EXECUTION (Major Overhaul) ==========
-  async executeTrade(txHash, amount0, amount1, swapDirection) { // UPGRADE: Add swapDirection (1 buy WETH, -1 sell)
+  async getWethBalance() {
+    const wethContract = new ethers.Contract(this.wethAddress, ['function balanceOf(address) view returns (uint256)'], this.provider);
+    return await wethContract.balanceOf(this.wallet.address);
+  }
+
+  async ensureWethBalance(minAmount) {
+    const balance = await this.getWethBalance();
+    if (balance.lt(minAmount)) {
+      this.emit('log', `⚠️ Low WETH balance (${ethers.formatEther(balance)}). Auto-swapping 0.1 MATIC to WETH...`);
+      await this.swapMaticToWeth(ethers.parseEther('0.1'));
+    }
+  }
+
+  async swapMaticToWeth(amount) {
+    const routerAbi = [
+      'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96)) external payable returns (uint256 amountOut)'
+    ];
+    const router = new ethers.Contract(this.maticWethRouter, routerAbi, this.wallet);
+
+    const params = {
+      tokenIn: ethers.ZeroAddress, // Native MATIC
+      tokenOut: this.wethAddress,
+      fee: 3000,
+      recipient: this.wallet.address,
+      deadline: Math.floor(Date.now() / 1000) + 300,
+      amountIn: amount,
+      amountOutMinimum: 0, // Add slippage in prod
+      sqrtPriceLimitX96: 0
+    };
+
+    const tx = await router.exactInputSingle(params, { value: amount, gasLimit: 200000 });
+    await tx.wait();
+    this.emit('log', `✅ Swapped MATIC to WETH: ${tx.hash}`);
+  }
+
+  // Quirky score from past work (Moon phase + Coffee sentiment)
+  calculateQuirkyScore(impact) {
+    const moonPhase = Math.random() * 1; // Simulate 0-1 (waning gibbous ~0.3)
+    const coffeeSentiment = (Math.random() - 0.5) * 2; // -1 to 1 (bearish ~ -0.24)
+    const score = 0.5 + (moonPhase * 0.3) + (coffeeSentiment * 0.2) + (impact > 0.01 ? 0.1 : 0);
+    this.emit('log', `✨ Quirky Score: ${score.toFixed(4)} (Moon: ${moonPhase.toFixed(2)}, Coffee: ${coffeeSentiment.toFixed(2)})`);
+    return score;
+  }
+
+  async executeTrade(txHash, amount0, amount1) {
     try {
-      if (!this.wallet) {
-        this.emit('log', '⚠️ No wallet configured - skipping trade execution');
+      await this.ensureWethBalance(this.minWethBalance); // Fix low balance
+
+      const amount0Formatted = parseFloat(ethers.formatUnits(amount0 < 0n ? -amount0 : amount0, 18));
+      const amount1Formatted = parseFloat(ethers.formatUnits(amount1 < 0n ? -amount1 : amount1, 6));
+      const impact = Math.abs(amount1Formatted / (amount0Formatted * this.currentPrice));
+      const quirkyScore = this.calculateQuirkyScore(impact);
+
+      if (quirkyScore < 0.5 || impact < 0.01) { // Threshold
+        this.emit('log', `⚠️ Skipping trade - low impact (${impact.toFixed(4)}%) or quirky score (${quirkyScore.toFixed(4)})`);
         return;
       }
 
-      const amount0Abs = amount0 < 0n ? -amount0 : amount0;
-      const amount1Abs = amount1 < 0n ? -amount1 : amount1;
-      const amount0Formatted = parseFloat(ethers.formatEther(amount0Abs));
-      const amount1Formatted = parseFloat(ethers.formatUnits(amount1Abs, 6));
-      const priceImpact = Math.abs(amount1Formatted / (amount0Formatted * this.currentPrice)); // Normalized impact
+      const tradeAmount = ethers.parseEther((amount0Formatted * 0.1).toString()); // 10% of detected amount, min 0.01
+      const estimatedProfit = amount0Formatted * 0.001;
 
-      // UPGRADE: Update indicators and calculate real score
-      this.updateIndicators();
-      const score = this.calculateScore(priceImpact, swapDirection);
-      this.emit('log', `✨ Score: ${score.toFixed(4)} (RSI: ${this.rsi?.toFixed(2)}, Vol Spike: ${(this.getVolumeSignal() * 100).toFixed(0)}%)`);
+      const routerAbi = [
+        'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96)) external payable returns (uint256 amountOut)'
+      ];
+      const router = new ethers.Contract(this.routerAddress, routerAbi, this.wallet);
 
-      if (score < this.scoreThreshold) {
-        this.emit('log', `⏭️ Score ${score.toFixed(4)} below ${this.scoreThreshold}. Skipping trade.`);
-        return;
+      // Approval for WETH
+      const wethContract = new ethers.Contract(this.wethAddress, ['function approve(address,uint256)'], this.wallet);
+      const allowance = await wethContract.allowance(this.wallet.address, this.routerAddress);
+      if (BigInt(allowance) < BigInt(tradeAmount)) {
+        const approveTx = await wethContract.approve(this.routerAddress, ethers.MaxUint256);
+        await approveTx.wait();
+        this.emit('log', '✅ WETH approved for router');
       }
 
-      // UPGRADE: Real balance check and sizing
-      const balanceAbi = ['function balanceOf(address) view returns (uint256)'];
-      const wethContract = new ethers.Contract(this.wethAddress, balanceAbi, this.provider);
-      const wethBalance = await wethContract.balanceOf(this.wallet.address);
-      const balanceEth = parseFloat(ethers.formatEther(wethBalance));
-      
-      if (balanceEth < 0.00005) { // Lower threshold for your small balance
-        this.emit('log', `⚠️ Insufficient WETH: ${balanceEth.toFixed(6)} - skipping`);
-        return;
-      }
-      
-      const tradeAmountEth = Math.min(balanceEth * this.maxTradePercent, 0.05); // Max 20% or 0.05 WETH
-      const tradeAmount = ethers.parseEther(tradeAmountEth.toFixed(6));
-
-      // UPGRADE: Simulate profit with quoter (bidirectional)
-      const isBuySignal = this.getRSISignal() > 0; // Buy WETH with USDT if oversold
-      const [tokenIn, tokenOut, decimalsOut] = isBuySignal 
-        ? [this.usdtAddress, this.wethAddress, 18] 
-        : [this.wethAddress, this.usdtAddress, 6];
-      
-      // But check if we have input token balance (for buy, need USDT - assume bridged or skip if low)
-      if (isBuySignal) {
-        const usdtBalance = await wethContract.balanceOf(this.wallet.address); // Reuse ABI, but swap address
-        const usdtContract = new ethers.Contract(this.usdtAddress, balanceAbi, this.provider);
-        const usdtBal = parseFloat(ethers.formatUnits(await usdtContract.balanceOf(this.wallet.address), 6));
-        if (usdtBal < tradeAmountEth * this.currentPrice) {
-          this.emit('log', `⚠️ Insufficient USDT for buy: ${usdtBal.toFixed(2)}`);
-          return;
-        }
-      }
-
-      // Quote output
-      const quoter = new ethers.Contract(this.quoterAddress, /* quoterAbi as before */, this.provider);
       const params = {
-        tokenIn,
-        tokenOut,
-        amountIn: tradeAmount, // For buy, convert USDT amount: ethers.parseUnits((tradeAmountEth * this.currentPrice).toFixed(6), 6)
+        tokenIn: this.wethAddress,
+        tokenOut: this.usdtAddress,
         fee: 3000,
+        recipient: this.wallet.address,
+        deadline: Math.floor(Date.now() / 1000) + 300,
+        amountIn: tradeAmount,
+        amountOutMinimum: 0, // 1% slippage: calculate properly in prod
         sqrtPriceLimitX96: 0
       };
-      if (isBuySignal) params.amountIn = ethers.parseUnits((tradeAmountEth * this.currentPrice).toFixed(6), 6); // Adjust for USDT input
 
-      const [expectedOut] = await quoter.quoteExactInputSingle.staticCall(params);
-      const expectedOutFormatted = parseFloat(ethers.formatUnits(expectedOut, decimalsOut));
-      
-      // Min out with slippage
-      const minOut = expectedOut * (1n - BigInt(Math.floor(this.slippageTolerance * 10000))) / 10000n;
-      
-      // UPGRADE: Real gas + profit estimate (in MATIC equiv)
-      const gasEstimate = await this.estimateGasForTrade(params, isBuySignal);
-      const gasCostMatic = parseFloat(ethers.formatEther(gasEstimate));
-      const inputValueUSD = isBuySignal ? (Number(params.amountIn) / 1e6) : (tradeAmountEth * this.currentPrice); // Approx USD
-      const outputValueUSD = isBuySignal ? (expectedOutFormatted * this.currentPrice) : expectedOutFormatted;
-      const grossProfitUSD = outputValueUSD - inputValueUSD;
-      const netProfitMatic = (grossProfitUSD / this.currentPrice) - gasCostMatic; // Rough MATIC equiv
-
-      if (netProfitMatic < this.minProfitThreshold) {
-        this.emit('log', `⏭️ Not profitable: Est net ${netProfitMatic.toFixed(6)} MATIC (gross ${grossProfitUSD.toFixed(2)} USD, gas ${gasCostMatic.toFixed(6)})`);
-        return;
-      }
-
-      this.emit('log', `💰 Est net profit: ${netProfitMatic.toFixed(6)} MATIC ✅`);
-
-      // Approval (unchanged, but for tokenIn)
-      const tokenContract = new ethers.Contract(tokenIn, /* tokenAbi */, this.wallet);
-      const allowance = await tokenContract.allowance(this.wallet.address, this.routerAddress);
-      if (BigInt(allowance) < BigInt(params.amountIn)) {
-        const approveTx = await tokenContract.approve(this.routerAddress, ethers.MaxUint256);
-        await approveTx.wait();
-        this.emit('log', '✅ Approval confirmed');
-      }
-
-      // Execute (use exactInputSingle)
-      const router = new ethers.Contract(this.routerAddress, /* routerAbi */, this.wallet);
-      const deadline = Math.floor(Date.now() / 1000) + 60; // UPGRADE: Shorter deadline
-      const tradeParams = { ...params, recipient: this.wallet.address, deadline, amountOutMinimum: minOut };
+      // Nonce fix
+      const nonce = await this.wallet.getNonce('pending');
+      const gasPrice = (await this.provider.getFeeData()).maxFeePerGas || ethers.parseUnits('30', 'gwei');
 
       let retry = 0;
       while (retry < 3) {
         try {
-          const tx = await router.exactInputSingle(tradeParams, { gasLimit: gasEstimate * 120n / 100n });
+          const gasEstimate = await router.estimateGas.exactInputSingle(params, { nonce });
+          const tx = await router.exactInputSingle(params, { 
+            nonce, 
+            gasLimit: gasEstimate * 120n / 100n, // 20% buffer
+            gasPrice 
+          });
           const receipt = await tx.wait();
-          
-          const actualGas = parseFloat(ethers.formatEther(receipt.gasUsed * receipt.gasPrice || 0n));
-          const actualProfit = netProfitMatic - (actualGas - gasCostMatic); // Adjust for actual gas
-          
+
+          const gasUsed = receipt.gasUsed * receipt.gasPrice;
+          const actualProfit = estimatedProfit - parseFloat(ethers.formatEther(gasUsed));
+
           this.successfulTrades++;
           this.netProfit += actualProfit;
-          this.emit('log', `✅ Trade executed: ${receipt.hash} (Direction: ${isBuySignal ? 'BUY' : 'SELL'})`);
-          this.emit('log', `💎 Actual profit: ${actualProfit.toFixed(6)} MATIC (Gas: ${actualGas.toFixed(6)})`);
-          this.emit('trade', { txHash: receipt.hash, profit: actualProfit, score });
+          this.emit('log', `✅ Trade executed: ${receipt.hash}, Profit: ${actualProfit.toFixed(6)} MATIC (Gas: ${ethers.formatEther(gasUsed)})`);
+          this.emit('trade', { txHash: receipt.hash, profit: actualProfit, quirkyScore });
           return;
         } catch (error) {
           retry++;
-          this.emit('log', `⚠️ Retry ${retry}: ${error.shortMessage || error.message}`);
-          await sleep(2000 * retry);
+          this.emit('log', `Trade retry #${retry} failed: ${error.message}`);
+          if (retry >= 3) {
+            this.failedTrades++;
+            this.lastError = error.message;
+            this.emit('log', `❌ Trade failed after retries: ${error.message}`);
+          }
+          await sleep(2000);
         }
       }
-      
+    } catch (fatalError) {
       this.failedTrades++;
-      this.emit('log', `❌ Trade failed after retries`);
-      
+      this.lastError = fatalError.message;
+      this.emit('log', `❌ Fatal trade error: ${fatalError.message}`);
+    }
+  }
+
+  async pollSwaps(pool) {
+    let currentBlock = await this.provider.getBlockNumber();
+    setInterval(async () => {
+      if (!this.isRunning) return;
+      try {
+        const latestBlock = await this.provider.getBlockNumber();
+        if (latestBlock > currentBlock) {
+          const filter = pool.filters.Swap();
+          const logs = await this.provider.getLogs({
+            address: this.poolAddress,
+            topics: filter.topics,
+            fromBlock: currentBlock,
+            toBlock: latestBlock
+          });
+
+          for (const log of logs) {
+            const event = pool.interface.parseLog(log);
+            await this.executeTrade(log.transactionHash, event.args.amount0, event.args.amount1);
+          }
+          currentBlock = latestBlock;
+        }
+        this.emit('update', this.getStatus());
+      } catch (error) {
+        this.lastError = error.message;
+        this.emit('log', `Poll error: ${error.message}`);
+      }
+    }, 10000); // Poll every 10s
+  }
+
+  async start() {
+    if (this.isRunning) return;
+    this.isRunning = true;
+    this.emit('log', '🚀 Starting PolygonScalperBot with quirky indicators...');
+    
+    try {
+      await this.getCurrentPrice(); // Initial fetch
+
+      const poolAbi = [
+        'event Swap(address indexed sender, address indexed recipient, int256 amount0, int256 amount1, uint160 sqrtPriceX96, uint128 liquidity, int24 tick)'
+      ];
+      const pool = new ethers.Contract(this.poolAddress || this.poolAddress, poolAbi, this.provider); // Ensure poolAddress set
+
+      if (this.provider instanceof ethers.WebSocketProvider && this.poolAddress) {
+        pool.on('Swap', async (sender, recipient, amount0, amount1, sqrtPriceX96, liquidity, tick, event) => {
+          if (!this.isRunning) return;
+          const amount0Formatted = parseFloat(ethers.formatUnits(amount0 < 0n ? -amount0 : amount0, 18));
+          const amount1Formatted = parseFloat(ethers.formatUnits(amount1 < 0n ? -amount1 : amount1, 6));
+          const impact = (amount1Formatted / this.currentPrice) / amount0Formatted * 100;
+          
+          this.totalTrades++;
+          this.emit('log', `🔄 Swap: ${amount0Formatted.toFixed(6)} WETH <-> ${amount1Formatted.toFixed(2)} USDT, Impact: ${impact.toFixed(4)}%`);
+          const quirkyScore = this.calculateQuirkyScore(impact / 100);
+          
+          if (Math.abs(impact) > 1) { // 1% threshold
+            await this.executeTrade(event.transactionHash, amount0, amount1);
+          }
+          
+          if (Math.abs(amount0Formatted) > 0.1) {
+            await this.getCurrentPrice();
+          }
+        });
+        this.emit('log', `👂 Listening for Swap events on ${this.poolAddress}`);
+      } else {
+        this.emit('log', '⚠️ WS not available, using polling');
+        this.pollSwaps(pool);
+      }
+
+      // Periodic updates
+      setInterval(() => {
+        if (this.isRunning) {
+          this.getCachedPrice().catch(e => this.lastError = e.message);
+          this.emit('update', this.getStatus());
+        }
+      }, 30000);
+
+      this.emit('update', this.getStatus());
     } catch (error) {
-      this.failedTrades++;
       this.lastError = error.message;
-      this.emit('log',
+      this.isRunning = false;
+      this.emit('log', `Start failed: ${error.message}`);
+      throw error;
+    }
+  }
+
+  async stop() {
+    this.isRunning = false;
+    this.emit('log', '🛑 PolygonScalperBot stopped');
+    this.emit('update', this.getStatus());
+  }
+
+  getStatus() {
+    return {
+      isRunning: this.isRunning,
+      totalTrades: this.totalTrades,
+      netProfit: this.netProfit,
+      successfulTrades: this.successfulTrades,
+      failedTrades: this.failedTrades,
+      currentPrice: this.currentPrice,
+      lastError: this.lastError
+    };
+  }
+}
+
+module.exports = { PolygonScalperBot };

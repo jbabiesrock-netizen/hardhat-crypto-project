@@ -7,7 +7,7 @@ const { ethers } = require('ethers');
 require('dotenv').config();
 
 // ============================================
-// LOGGING SYSTEM - Persistent File Logging
+// LOGGING SYSTEM
 // ============================================
 class LogManager {
   constructor() {
@@ -15,27 +15,23 @@ class LogManager {
     this.currentDate = new Date().toISOString().split('T')[0];
     this.logFiles = {};
     
-    // Create logs directory
     if (!fs.existsSync(this.logsDir)) {
       fs.mkdirSync(this.logsDir, { recursive: true });
     }
     
-    // Create separate log files for each bot
     const bots = ['jit', 'poly', 'liquidation', 'flashLoan', 'mev', 'yield', 'arbitrage', 'server'];
     bots.forEach(bot => {
       const logPath = path.join(this.logsDir, `${bot}-${this.currentDate}.log`);
       this.logFiles[bot] = logPath;
       
-      // Create file with header if it doesn't exist
       if (!fs.existsSync(logPath)) {
         fs.writeFileSync(logPath, `=== ${bot.toUpperCase()} BOT LOG - ${this.currentDate} ===\n\n`);
       }
     });
     
-    // Consolidated log file
     this.consolidatedLog = path.join(this.logsDir, `all-bots-${this.currentDate}.log`);
     if (!fs.existsSync(this.consolidatedLog)) {
-      fs.writeFileSync(this.consolidatedLog, `=== ALL BOTS CONSOLIDATED LOG - ${this.currentDate} ===\n\n`);
+      fs.writeFileSync(this.consolidatedLog, `=== CONSOLIDATED LOG - ${this.currentDate} ===\n\n`);
     }
   }
   
@@ -43,15 +39,20 @@ class LogManager {
     const timestamp = new Date().toISOString();
     const logEntry = `[${timestamp}] [${level}] ${message}\n`;
     
-    // Write to bot-specific log
     if (this.logFiles[bot]) {
-      fs.appendFileSync(this.logFiles[bot], logEntry);
+      try {
+        fs.appendFileSync(this.logFiles[bot], logEntry);
+      } catch (e) {
+        console.error(`Failed to write to ${bot} log:`, e.message);
+      }
     }
     
-    // Write to consolidated log
-    fs.appendFileSync(this.consolidatedLog, `[${bot.toUpperCase()}] ${logEntry}`);
+    try {
+      fs.appendFileSync(this.consolidatedLog, `[${bot.toUpperCase()}] ${logEntry}`);
+    } catch (e) {
+      console.error('Failed to write to consolidated log:', e.message);
+    }
     
-    // Console output
     console.log(`[${bot}] ${message}`);
   }
   
@@ -61,16 +62,9 @@ class LogManager {
   }
   
   trade(bot, data) {
-    const tradeLog = `TRADE: ${JSON.stringify(data, null, 2)}`;
-    this.log(bot, tradeLog, 'TRADE');
+    this.log(bot, `TRADE: ${JSON.stringify(data, null, 2)}`, 'TRADE');
   }
   
-  liquidation(bot, data) {
-    const liqLog = `LIQUIDATION: TxHash: ${data.txHash}, Profit: ${data.profit}`;
-    this.log(bot, liqLog, 'LIQUIDATION');
-  }
-  
-  // Get recent logs for dashboard
   getRecentLogs(bot, lines = 50) {
     const logPath = this.logFiles[bot];
     if (!logPath || !fs.existsSync(logPath)) {
@@ -87,7 +81,6 @@ class LogManager {
     }
   }
   
-  // Archive old logs (run daily)
   archiveOldLogs() {
     const archiveDir = path.join(this.logsDir, 'archive');
     if (!fs.existsSync(archiveDir)) {
@@ -101,7 +94,7 @@ class LogManager {
         const newPath = path.join(archiveDir, file);
         try {
           fs.renameSync(oldPath, newPath);
-          console.log(`Archived old log: ${file}`);
+          console.log(`Archived: ${file}`);
         } catch (e) {
           console.error(`Failed to archive ${file}:`, e);
         }
@@ -120,8 +113,7 @@ class StatsTracker {
     this.statsFile = path.join(__dirname, 'logs', 'stats.json');
     this.stats = this.loadStats();
     
-    // Auto-save every 5 minutes
-    setInterval(() => this.saveStats(), 5 * 60 * 1000);
+    setInterval(() => this.saveStats(), 5 * 60 * 1000); // Save every 5 min
   }
   
   loadStats() {
@@ -149,7 +141,7 @@ class StatsTracker {
     this.stats.lastUpdated = new Date().toISOString();
     try {
       fs.writeFileSync(this.statsFile, JSON.stringify(this.stats, null, 2));
-      logger.log('server', 'Stats saved to disk');
+      logger.log('server', 'Stats saved');
     } catch (e) {
       logger.error('server', 'Failed to save stats', e);
     }
@@ -162,7 +154,6 @@ class StatsTracker {
       } else {
         this.stats[bot][field] = value;
       }
-      this.saveStats(); // Save on update for persistence
     }
   }
   
@@ -176,16 +167,14 @@ class StatsTracker {
       totalScans: 0,
       successfulTrades: 0,
       failedTrades: 0,
-      totalLiquidations: 0,
       gasSpent: 0
     };
     
     Object.values(this.stats).forEach(botStats => {
       agg.totalProfit += botStats.netProfit || 0;
       agg.totalScans += botStats.totalScans || botStats.swapsDetected || 0;
-      agg.successfulTrades += botStats.successfulTrades || botStats.successful || botStats.liquidityProvided || 0;
+      agg.successfulTrades += botStats.successfulTrades || botStats.successful || 0;
       agg.failedTrades += botStats.failedTrades || botStats.failed || 0;
-      agg.totalLiquidations += botStats.liquidations || 0;
       agg.gasSpent += botStats.gasSpent || 0;
     });
     
@@ -196,69 +185,30 @@ class StatsTracker {
 const statsTracker = new StatsTracker();
 
 // ============================================
-// RPC HEALTH MONITORING
-// ============================================
-let RPCHealthMonitor;
-try {
-  RPCHealthMonitor = require('./utils/rpc-health-monitor').RPCHealthMonitor;
-} catch (e) {
-  // Fallback if module missing
-  class RPCHealthMonitorFallback {
-    constructor(primary, backup, logger) {
-      this.primary = primary;
-      this.backup = backup;
-      this.logger = logger;
-      this.status = { healthy: true, lastCheck: Date.now() };
-    }
-    async checkHealth() {
-      return { latency: 0, healthy: true };
-    }
-    startMonitoring() {}
-    getStatus() { return this.status; }
-  }
-  RPCHealthMonitor = RPCHealthMonitorFallback;
-}
-
-const rpcMonitor = new RPCHealthMonitor(
-  process.env.POLYGON_RPC_URL || 'https://polygon-rpc.com',
-  process.env.POLYGON_RPC_BACKUP || null,
-  logger
-);
-
-// Start monitoring RPC health every 60s
-rpcMonitor.startMonitoring(60000);
-
-// ============================================
 // SHARED CONFIG
 // ============================================
 const SHARED_CONFIG = {
-  rpcUrl: process.env.POLYGON_RPC_URL || 'https://polygon-mainnet.infura.io/v3/a0f83c9e10c34c9781c4034c7c3f2674', // Your Infura
-  backupRpcUrl: process.env.POLYGON_RPC_BACKUP || 'https://polygon-rpc.com',
-  wsUrl: process.env.POLYGON_WS_URL || null, // Disabled to avoid errors; set if needed
+  rpcUrl: process.env.POLYGON_RPC_URL || 'https://polygon-mainnet.infura.io/v3/a0f83c9e10c34c9781c4034c7c3f2674',
   privateKey: process.env.PRIVATE_KEY,
-  minProfitThreshold: parseFloat(process.env.MIN_PROFIT_THRESHOLD || '0.0001'), // Lowered as per past work
+  minProfitThreshold: parseFloat(process.env.MIN_PROFIT_THRESHOLD || '0.005'),
   minApy: parseFloat(process.env.MIN_APY || '15'),
-  flashLoanContract: process.env.FLASH_LOAN_LIQUIDATOR_ADDRESS || '0x794a61358D6845594F94dc1DB02A252b5b4814aD', // Aave Pool V3 Polygon
-  slippageTolerance: parseFloat(process.env.SLIPPAGE_TOLERANCE || '0.5'), // 0.5%
-  maxGasPrice: ethers.parseUnits(process.env.MAX_GAS_PRICE || '300', 'gwei'),
-  retryAttempts: parseInt(process.env.RETRY_ATTEMPTS || '2'),
-  retryDelay: parseInt(process.env.RETRY_DELAY || '2000')
+  slippageTolerance: parseFloat(process.env.SLIPPAGE_TOLERANCE || '0.5'),
+  maxGasPrice: ethers.parseUnits(process.env.MAX_GAS_PRICE || '300', 'gwei')
 };
 
-// Validate critical config
+// Validate
 if (!SHARED_CONFIG.privateKey) {
-  logger.error('server', 'PRIVATE_KEY missing in .env - cannot start bots');
+  logger.error('server', 'PRIVATE_KEY missing in .env');
   process.exit(1);
 }
 
 if (!SHARED_CONFIG.rpcUrl) {
-  logger.error('server', 'POLYGON_RPC_URL missing in .env - cannot connect to blockchain');
+  logger.error('server', 'POLYGON_RPC_URL missing in .env');
   process.exit(1);
 }
 
-logger.log('server', `RPC URL: ${SHARED_CONFIG.rpcUrl}`);
-logger.log('server', `WS URL: ${SHARED_CONFIG.wsUrl || 'Disabled (HTTP polling)'}`);
-logger.log('server', `Min Profit Threshold: ${SHARED_CONFIG.minProfitThreshold}`);
+logger.log('server', `RPC: ${SHARED_CONFIG.rpcUrl}`);
+logger.log('server', `Min Profit: ${SHARED_CONFIG.minProfitThreshold} MATIC`);
 
 // ============================================
 // LOAD BOT MODULES
@@ -268,31 +218,58 @@ let PolygonScalperBot, LiquidationBot, FlashLoanBot, MEVBot, YieldFarmingBot, Ar
 try {
   logger.log('server', 'Loading bot modules...');
   
-  const polyModule = require('./live-poly-bot.cjs');
-  PolygonScalperBot = polyModule.PolygonScalperBot;
+  try {
+    const polyModule = require('./live-poly-bot.cjs');
+    PolygonScalperBot = polyModule.PolygonScalperBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load poly bot', e);
+  }
   
-  const liqModule = require('./live-liquidation-bot.cjs');
-  LiquidationBot = liqModule.LiquidationBot;
+  try {
+    const liqModule = require('./live-liquidation-bot.cjs');
+    LiquidationBot = liqModule.LiquidationBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load liquidation bot', e);
+  }
   
-  const flashModule = require('./flash-loan-bot-integrated.js');
-  FlashLoanBot = flashModule.FlashLoanBot;
+  try {
+    const flashModule = require('./flash-loan-bot-integrated.js');
+    FlashLoanBot = flashModule.FlashLoanBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load flash loan bot', e);
+  }
   
-  const mevModule = require('./mev-bot.js');
-  MEVBot = mevModule.MEVBot;
+  try {
+    const mevModule = require('./mev-bot.js');
+    MEVBot = mevModule.MEVBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load MEV bot', e);
+  }
   
-  const yieldModule = require('./yield-farming-bot.js');
-  YieldFarmingBot = yieldModule.YieldFarmingBot;
+  try {
+    const yieldModule = require('./yield-farming-bot.js');
+    YieldFarmingBot = yieldModule.YieldFarmingBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load yield bot', e);
+  }
   
-  const arbModule = require('./arbitrage-bot.js');
-  ArbitrageBot = arbModule.ArbitrageBot;
+  try {
+    const arbModule = require('./arbitrage-bot.js');
+    ArbitrageBot = arbModule.ArbitrageBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load arbitrage bot', e);
+  }
   
-  const jitModule = require('./jit-liquidity-bot.js');
-  JITLiquidityBot = jitModule.JITLiquidityBot;
+  try {
+    const jitModule = require('./jit-liquidity-bot.js');
+    JITLiquidityBot = jitModule.JITLiquidityBot;
+  } catch (e) {
+    logger.error('server', 'Failed to load JIT bot', e);
+  }
   
-  logger.log('server', '✅ All bot modules loaded successfully');
+  logger.log('server', '✅ Bot modules loaded');
 } catch (error) {
-  logger.error('server', 'Failed to load one or more bot modules', error);
-  // Don't exit - continue with available bots
+  logger.error('server', 'Critical error loading modules', error);
 }
 
 // ============================================
@@ -304,13 +281,13 @@ const wss = new WebSocket.Server({ server });
 const PORT = process.env.PORT || 3000;
 
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.json({ limit: '10mb' })); // Increase limit for logs
+app.use(express.json({ limit: '10mb' }));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// API: Get logs for a specific bot
+// API: Get logs
 app.get('/api/logs/:bot', (req, res) => {
   const { bot } = req.params;
   const lines = parseInt(req.query.lines) || 100;
@@ -335,45 +312,402 @@ app.get('/api/deployment/:network', (req, res) => {
   
   const files = fs.readdirSync(deploymentsDir)
     .filter(f => f.startsWith(`deployment-${network}`))
-    .sort((a, b) => b.localeCompare(a)); // Newest first
+    .sort((a, b) => b.localeCompare(a));
     
   if (files.length === 0) {
-    return res.status(404).json({ error: `No deployment files found for network ${network}` });
+    return res.status(404).json({ error: `No deployments for ${network}` });
   }
   
   const latestFile = files[0];
   const filePath = path.join(deploymentsDir, latestFile);
-  const data = fs.readFileSync(filePath, 'utf-8');
   
   try {
-    const deploymentInfo = JSON.parse(data);
-    res.json({ network, file: latestFile, data: deploymentInfo });
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    res.json({ network, file: latestFile, data });
   } catch (error) {
-    logger.error('server', `Failed to parse deployment file ${latestFile}`, error);
-    res.status(500).json({ error: `Failed to parse deployment file: ${error.message}` });
+    logger.error('server', `Failed to parse ${latestFile}`, error);
+    res.status(500).json({ error: error.message });
   }
 });
 
-// API: Get bot statuses with persistent stats
+// API: Get statuses
 app.get('/api/status', (req, res) => {
   try {
     const status = {};
     
-    // For each bot, merge persistent stats with live status
     const botNames = ['poly', 'liquidation', 'flashLoan', 'mev', 'yield', 'arbitrage', 'jit'];
     botNames.forEach(name => {
       if (bots[name]) {
         const botStatus = bots[name].getStatus ? bots[name].getStatus() : { isRunning: bots[name].isRunning || false };
         const persistentStats = statsTracker.get(name);
         
-        // Merge: persistent first, overlay live (preserve numbers from persistent)
-        status[name] = { ...persistentStats };
-        Object.entries(botStatus).forEach(([key, value]) => {
-          if (key === 'isRunning' || typeof value !== 'number') {
-            status[name][key] = value;
-          }
-          // Numbers stay from persistent (accumulated)
-        });
+        status[name] = { ...persistentStats, ...botStatus };
       } else {
-        // Bot not loaded
-        status[name] = { isRunning: false, error: 'Module not loaded', ...statsTracker.get(name
+        status[name] = { isRunning: false, error: 'Not loaded', ...statsTracker.get(name) };
+      }
+    });
+    
+    status.aggregated = statsTracker.getAggregated();
+    res.json(status);
+  } catch (error) {
+    logger.error('server', 'Failed to get status', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Download log
+app.get('/api/download-log/:bot', (req, res) => {
+  const { bot } = req.params;
+  const logPath = logger.logFiles[bot];
+  
+  if (!logPath || !fs.existsSync(logPath)) {
+    return res.status(404).json({ error: 'Log not found' });
+  }
+  
+  res.download(logPath);
+});
+
+// API: Wallet balances
+app.get('/api/wallet-balances', async (req, res) => {
+  try {
+    const provider = new ethers.JsonRpcProvider(SHARED_CONFIG.rpcUrl);
+    const wallet = new ethers.Wallet(SHARED_CONFIG.privateKey, provider);
+    
+    const tokens = {
+      USDC: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+      WETH: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619',
+      USDT: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F',
+      WMATIC: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270'
+    };
+    
+    const erc20Abi = ['function balanceOf(address) view returns (uint256)'];
+    
+    const maticBalance = await provider.getBalance(wallet.address);
+    
+    const balances = {
+      address: wallet.address,
+      MATIC: ethers.formatEther(maticBalance),
+      USDC: '0',
+      WETH: '0',
+      USDT: '0',
+      WMATIC: '0'
+    };
+    
+    for (const [symbol, address] of Object.entries(tokens)) {
+      try {
+        const contract = new ethers.Contract(address, erc20Abi, provider);
+        const balance = await contract.balanceOf(wallet.address);
+        
+        if (symbol === 'USDC' || symbol === 'USDT') {
+          balances[symbol] = ethers.formatUnits(balance, 6);
+        } else {
+          balances[symbol] = ethers.formatEther(balance);
+        }
+      } catch (error) {
+        logger.error('server', `Failed to get ${symbol} balance`, error);
+      }
+    }
+    
+    res.json(balances);
+  } catch (error) {
+    logger.error('server', 'Failed to get balances', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============================================
+// BOT INSTANCES
+// ============================================
+const bots = {};
+
+try {
+  logger.log('server', 'Initializing bots...');
+  
+  if (PolygonScalperBot && process.env.DISABLE_POLY_BOT !== 'true') {
+    bots.poly = new PolygonScalperBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      wsUrl: null, // HTTP only
+      slippageTolerance: SHARED_CONFIG.slippageTolerance
+    });
+  }
+  
+  if (LiquidationBot) {
+    bots.liquidation = new LiquidationBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      privateKey: SHARED_CONFIG.privateKey
+    });
+  }
+  
+  if (FlashLoanBot) {
+    bots.flashLoan = new FlashLoanBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      privateKey: SHARED_CONFIG.privateKey,
+      minProfitThreshold: SHARED_CONFIG.minProfitThreshold
+    });
+  }
+  
+  if (MEVBot && process.env.DISABLE_MEV_BOT !== 'true') {
+    bots.mev = new MEVBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      privateKey: SHARED_CONFIG.privateKey,
+      minProfitThreshold: SHARED_CONFIG.minProfitThreshold
+    });
+  }
+  
+  if (YieldFarmingBot) {
+    bots.yield = new YieldFarmingBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      privateKey: SHARED_CONFIG.privateKey,
+      minAPY: SHARED_CONFIG.minApy
+    });
+  }
+  
+  if (ArbitrageBot && process.env.DISABLE_ARBITRAGE_BOT !== 'true') {
+    bots.arbitrage = new ArbitrageBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      privateKey: SHARED_CONFIG.privateKey,
+      minProfitThreshold: ethers.parseEther(SHARED_CONFIG.minProfitThreshold.toString())
+    });
+  }
+  
+  if (JITLiquidityBot && process.env.DISABLE_JIT_BOT !== 'true') {
+    bots.jit = new JITLiquidityBot({
+      rpcUrl: SHARED_CONFIG.rpcUrl,
+      privateKey: SHARED_CONFIG.privateKey
+    });
+  }
+  
+  logger.log('server', `✅ Initialized ${Object.keys(bots).length} bots`);
+} catch (error) {
+  logger.error('server', 'Failed to initialize bots', error);
+}
+
+// ============================================
+// WEBSOCKET CLIENTS
+// ============================================
+const clients = new Set();
+
+function broadcast(data) {
+  const json = JSON.stringify(data);
+  for (const client of clients) {
+    if (client.readyState === WebSocket.OPEN) {
+      try {
+        client.send(json);
+      } catch (e) {
+        logger.error('server', 'Failed to send to client', e);
+      }
+    }
+  }
+}
+
+// ============================================
+// BOT EVENT LISTENERS
+// ============================================
+function setupBotListeners(bot, botName) {
+  bot.on('log', (msg) => {
+    logger.log(botName, msg);
+    broadcast({ bot: botName, type: 'log', data: { message: msg } });
+  });
+  
+  bot.on('update', (data) => {
+    const status = data || (bot.getStatus ? bot.getStatus() : {});
+    
+    Object.entries(status).forEach(([key, value]) => {
+      if (typeof value === 'number' && key !== 'isRunning') {
+        statsTracker.update(botName, key, value);
+      }
+    });
+    
+    broadcast({ bot: botName, type: 'status', data: status });
+  });
+  
+  bot.on('trade', (data) => {
+    logger.trade(botName, data);
+    statsTracker.update(botName, 'successfulTrades', 1);
+    statsTracker.update(botName, 'netProfit', data.actualProfit || data.profit || 0);
+    broadcast({ bot: botName, type: 'trade', data });
+  });
+  
+  bot.on('error', (error) => {
+    logger.error(botName, 'Bot error', error);
+  });
+  
+  if (bot.getStatus) {
+    bot.emit('update', bot.getStatus());
+  }
+}
+
+Object.entries(bots).forEach(([name, bot]) => {
+  setupBotListeners(bot, name);
+});
+
+// ============================================
+// WEBSOCKET HANDLER
+// ============================================
+wss.on('connection', (ws) => {
+  clients.add(ws);
+  logger.log('server', 'Client connected');
+  
+  // Send initial status
+  Object.entries(bots).forEach(([name, bot]) => {
+    try {
+      const status = bot.getStatus ? bot.getStatus() : { isRunning: bot.isRunning || false };
+      const persistentStats = statsTracker.get(name);
+      ws.send(JSON.stringify({ bot: name, type: 'status', data: { ...persistentStats, ...status } }));
+      
+      const recentLogs = logger.getRecentLogs(name, 10);
+      recentLogs.forEach(log => {
+        ws.send(JSON.stringify({ bot: name, type: 'log', data: { message: log } }));
+      });
+    } catch (e) {
+      logger.error('server', `Error sending initial data for ${name}`, e);
+    }
+  });
+  
+  ws.isAlive = true;
+  const pingInterval = setInterval(() => {
+    if (ws.isAlive === false) {
+      clients.delete(ws);
+      clearInterval(pingInterval);
+      return ws.terminate();
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }, 30000);
+  
+  ws.on('pong', () => { ws.isAlive = true; });
+  
+  ws.on('message', async (message) => {
+    try {
+      const msg = JSON.parse(message.toString());
+      const validBots = ['poly', 'liquidation', 'flashLoan', 'mev', 'yield', 'arbitrage', 'jit'];
+      
+      if (!msg.bot || !msg.command || !validBots.includes(msg.bot)) {
+        return ws.send(JSON.stringify({ error: 'Invalid bot or command' }));
+      }
+      
+      if (!['start', 'stop'].includes(msg.command)) {
+        return ws.send(JSON.stringify({ error: 'Invalid command' }));
+      }
+      
+      const bot = bots[msg.bot];
+      if (!bot) {
+        return ws.send(JSON.stringify({ error: 'Bot not available' }));
+      }
+      
+      const isRunning = bot.isRunning || bot.running || false;
+      
+      try {
+        if (msg.command === 'start' && !isRunning) {
+          logger.log('server', `Starting ${msg.bot} bot`);
+          await bot.start();
+          bot.emit('update', bot.getStatus ? bot.getStatus() : { isRunning: true });
+        } else if (msg.command === 'stop' && isRunning) {
+          logger.log('server', `Stopping ${msg.bot} bot`);
+          await bot.stop();
+          bot.emit('update', bot.getStatus ? bot.getStatus() : { isRunning: false });
+        }
+        ws.send(JSON.stringify({ success: true, bot: msg.bot, command: msg.command }));
+      } catch (e) {
+        logger.error('server', `Command failed for ${msg.bot}`, e);
+        ws.send(JSON.stringify({ error: e.message }));
+      }
+    } catch (e) {
+      logger.error('server', 'WS message error', e);
+      ws.send(JSON.stringify({ error: 'Invalid message' }));
+    }
+  });
+  
+  ws.on('close', () => {
+    clients.delete(ws);
+    clearInterval(pingInterval);
+    logger.log('server', 'Client disconnected');
+  });
+});
+
+// ============================================
+// BOT LIFECYCLE
+// ============================================
+async function startBots() {
+  logger.log('server', '🚀 Starting bots...');
+  
+  for (const [name, bot] of Object.entries(bots)) {
+    try {
+      await bot.start();
+      logger.log('server', `✅ Started ${name}`);
+      bot.emit('update', bot.getStatus ? bot.getStatus() : { isRunning: true });
+    } catch (error) {
+      logger.error('server', `Failed to start ${name}`, error);
+    }
+  }
+  
+  logger.log('server', '✨ Startup complete');
+}
+
+async function stopBots() {
+  logger.log('server', '🛑 Stopping bots...');
+  
+  await Promise.all(Object.entries(bots).map(async ([name, bot]) => {
+    try {
+      if (typeof bot.stop === 'function') {
+        await bot.stop();
+        bot.emit('update', bot.getStatus ? bot.getStatus() : { isRunning: false });
+        logger.log('server', `Stopped ${name}`);
+      }
+    } catch (error) {
+      logger.error('server', `Error stopping ${name}`, error);
+    }
+  }));
+  
+  statsTracker.saveStats();
+  logger.log('server', '✅ All stopped');
+}
+
+// ============================================
+// START SERVER
+// ============================================
+server.listen(PORT, () => {
+  logger.log('server', `🤖 Dashboard: http://localhost:${PORT}`);
+  logger.log('server', `📁 Logs: ${logger.logsDir}`);
+  
+  setTimeout(() => {
+    startBots().catch((error) => {
+      logger.error('server', 'Bot startup errors', error);
+    });
+  }, 2000);
+});
+
+// Archive logs daily
+setInterval(() => {
+  const now = new Date();
+  if (now.getHours() === 0 && now.getMinutes() === 0) {
+    logger.archiveOldLogs();
+  }
+}, 60000);
+
+// ============================================
+// GRACEFUL SHUTDOWN
+// ============================================
+process.on('SIGINT', async () => {
+  logger.log('server', '🛑 SIGINT - shutting down...');
+  await stopBots();
+  server.close(() => {
+    logger.log('server', 'Server closed');
+    process.exit(0);
+  });
+});
+
+process.on('SIGTERM', async () => {
+  logger.log('server', '🛑 SIGTERM - shutting down...');
+  await stopBots();
+  server.close(() => {
+    logger.log('server', 'Server closed');
+    process.exit(0);
+  });
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  logger.error('server', 'Unhandled Rejection', { reason, promise });
+});
+
+module.exports = { logger, statsTracker };
