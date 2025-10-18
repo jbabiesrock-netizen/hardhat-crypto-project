@@ -219,7 +219,7 @@ try {
   logger.log('server', 'Loading bot modules...');
   
   try {
-    const polyModule = require('./live-poly-bot.cjs');
+    const polyModule = require('./live-poly-bot.js');
     PolygonScalperBot = polyModule.PolygonScalperBot;
   } catch (e) {
     logger.error('server', 'Failed to load poly bot', e);
@@ -254,7 +254,7 @@ try {
   }
   
   try {
-    const arbModule = require('./arbitrage-bot.js');
+    const arbModule = require('./bots/arbitrage.js');
     ArbitrageBot = arbModule.ArbitrageBot;
   } catch (e) {
     logger.error('server', 'Failed to load arbitrage bot', e);

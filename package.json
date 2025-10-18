@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node server-integrated.js",
     "dev": "nodemon server-integrated.js",
+    "status": "./check-status.sh",
+    "setup": "./quick-start.sh",
     "balance": "node refresh-balances.js",
     "balances": "node refresh-balances.js",
     "check": "node refresh-balances.js",

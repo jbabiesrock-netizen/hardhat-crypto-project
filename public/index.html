@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>✨ BOT DASHBOARD (7-Bot System) ✨</title>
+  <style>
+    * { box-sizing: border-box; }
+    
+    body {
+      background: linear-gradient(135deg, #000 0%, #1a0a1a 50%, #000 100%);
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+    }
+    
+    h1 {
+      color: #ff69b4;
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2.5em;
+      text-shadow: 0 0 10px #ff1493;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    
+    @keyframes glow {
+      from { text-shadow: 0 0 10px #ff1493, 0 0 20px #ff1493; }
+      to { text-shadow: 0 0 20px #ff1493, 0 0 30px #ff69b4; }
+    }
+    
+    .connection-status {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.9em;
+      z-index: 1000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    
+    .connected {
+      background: rgba(0, 255, 0, 0.2);
+      border: 2px solid #00ff00;
+      color: #00ff00;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .disconnected {
+      background: rgba(255, 0, 0, 0.2);
+      border: 2px solid #ff0000;
+      color: #ff0000;
+    }
+    
+    .reconnecting {
+      background: rgba(255, 165, 0, 0.2);
+      border: 2px solid #ffa500;
+      color: #ffa500;
+      animation: pulse 1s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    
+    .info-card {
+      background: rgba(255, 20, 147, 0.1);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      border: 1px solid rgba(255, 20, 147, 0.3);
+      transition: all 0.3s ease;
+    }
+    
+    .info-card:hover {
+      background: rgba(255, 20, 147, 0.2);
+      transform: translateY(-2px);
+    }
+    
+    .info-label {
+      font-size: 0.9em;
+      color: #ff69b4;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .info-value {
+      font-size: 1.5em;
+      font-weight: 700;
+      color: #ffc0cb;
+    }
+    
+    .info-value.positive { color: #00ff00; }
+    .info-value.negative { color: #ff0000; }
+  </style>
+</head>
+<body>
+  <div class="connection-status disconnected" id="connectionStatus" onclick="reconnectWebSocket()">
+    🔴 Connecting...
+  </div>
+  
+  <h1>✨ BOT DASHBOARD (7-Bot System) ✨</h1>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-label">Connection Status</div>
+      <div class="info-value" id="wsStatus">Initializing...</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">Reconnect Attempts</div>
+      <div class="info-value" id="reconnectCount">0</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">Last Update</div>
+      <div class="info-value" id="lastUpdate">Never</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">Uptime</div>
+      <div class="info-value" id="uptime">0m</div>
+    </div>
+  </div>
+
+<script>
+let ws = null;
+let reconnectAttempts = 0;
+let reconnectDelay = 1000;
+let maxReconnectDelay = 30000;
+let isIntentionalClose = false;
+let heartbeatInterval = null;
+let startTime = Date.now();
+
+const connectionStatus = document.getElementById('connectionStatus');
+const wsStatus = document.getElementById('wsStatus');
+const reconnectCount = document.getElementById('reconnectCount');
+const lastUpdate = document.getElementById('lastUpdate');
+const uptimeEl = document.getElementById('uptime');
+
+function updateUptime() {
+  const elapsed = Date.now() - startTime;
+  const minutes = Math.floor(elapsed / 60000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  
+  let uptimeStr = '';
+  if (days > 0) uptimeStr += `${days}d `;
+  if (hours % 24 > 0) uptimeStr += `${hours % 24}h `;
+  uptimeStr += `${minutes % 60}m`;
+  
+  uptimeEl.textContent = uptimeStr;
+}
+
+setInterval(updateUptime, 30000);
+
+function connectWebSocket() {
+  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
+    return;
+  }
+
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${protocol}//${window.location.host}`;
+  
+  console.log(`[${new Date().toISOString()}] Connecting to ${wsUrl}...`);
+  wsStatus.textContent = 'Connecting...';
+  connectionStatus.className = 'connection-status reconnecting';
+  connectionStatus.textContent = '🟡 Connecting...';
+
+  try {
+    ws = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      console.log(`[${new Date().toISOString()}] WebSocket connected`);
+      reconnectAttempts = 0;
+      reconnectDelay = 1000;
+      
+      wsStatus.textContent = 'Connected';
+      connectionStatus.textContent = '🟢 Connected';
+      connectionStatus.className = 'connection-status connected';
+      reconnectCount.textContent = reconnectAttempts;
+      lastUpdate.textContent = new Date().toLocaleTimeString();
+      
+      // Start heartbeat
+      startHeartbeat();
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        console.log('Received:', msg.type);
+        lastUpdate.textContent = new Date().toLocaleTimeString();
+        
+        // Handle different message types
+        if (msg.type === 'connected') {
+          console.log('Server confirmed connection');
+        }
+      } catch (e) {
+        console.error('Error processing message:', e);
+      }
+    };
+
+    ws.onclose = (event) => {
+      console.log(`[${new Date().toISOString()}] WebSocket closed:`, event.code, event.reason);
+      stopHeartbeat();
+      
+      wsStatus.textContent = 'Disconnected';
+      connectionStatus.textContent = '🔴 Disconnected';
+      connectionStatus.className = 'connection-status disconnected';
+      
+      if (!isIntentionalClose) {
+        scheduleReconnect();
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error(`[${new Date().toISOString()}] WebSocket error:`, error);
+      wsStatus.textContent = 'Error';
+    };
+
+  } catch (error) {
+    console.error('Failed to create WebSocket:', error);
+    scheduleReconnect();
+  }
+}
+
+function scheduleReconnect() {
+  reconnectAttempts++;
+  reconnectCount.textContent = reconnectAttempts;
+  
+  const delay = Math.min(reconnectDelay * Math.pow(1.5, reconnectAttempts - 1), maxReconnectDelay);
+  
+  console.log(`[${new Date().toISOString()}] Reconnecting in ${delay}ms (attempt ${reconnectAttempts})...`);
+  wsStatus.textContent = `Reconnecting (${reconnectAttempts})`;
+  connectionStatus.textContent = `🟡 Reconnecting (${Math.round(delay/1000)}s)`;
+  connectionStatus.className = 'connection-status reconnecting';
+  
+  setTimeout(connectWebSocket, delay);
+}
+
+function reconnectWebSocket() {
+  console.log('Manual reconnect triggered');
+  if (ws) {
+    isIntentionalClose = true;
+    ws.close();
+    isIntentionalClose = false;
+  }
+  reconnectAttempts = 0;
+  setTimeout(connectWebSocket, 100);
+}
+
+function startHeartbeat() {
+  stopHeartbeat();
+  heartbeatInterval = setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
+    }
+  }, 25000); // Send ping every 25 seconds
+}
+
+function stopHeartbeat() {
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval);
+    heartbeatInterval = null;
+  }
+}
+
+// Handle page visibility changes
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && ws && ws.readyState !== WebSocket.OPEN) {
+    console.log('Page became visible, checking connection...');
+    reconnectWebSocket();
+  }
+});
+
+// Handle online/offline events
+window.addEventListener('online', () => {
+  console.log('Network came online');
+  reconnectWebSocket();
+});
+
+window.addEventListener('offline', () => {
+  console.log('Network went offline');
+  wsStatus.textContent = 'Offline';
+});
+
+// Initialize
+connectWebSocket();
+updateUptime();
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+  isIntentionalClose = true;
+  stopHeartbeat();
+  if (ws) {
+    ws.close();
+  }
+});
+</script>
+</body>
+</html>
