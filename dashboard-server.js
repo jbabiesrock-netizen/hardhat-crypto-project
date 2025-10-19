@@ -1,0 +1,281 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const WebSocket = require('ws');
+const { ethers } = require('ethers');
+const { execSync } = require('child_process');
+require('dotenv').config();
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+const PORT = process.env.DASHBOARD_PORT || 3000;
+
+// Serve static files
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
+
+// WebSocket connection handling
+wss.on('connection', (ws) => {
+  console.log('📡 Dashboard client connected');
+  
+  ws.on('message', (message) => {
+    try {
+      const data = JSON.parse(message);
+      console.log('Received:', data);
+    } catch (e) {
+      console.error('Invalid message:', e);
+    }
+  });
+  
+  ws.on('close', () => {
+    console.log('📡 Dashboard client disconnected');
+  });
+  
+  // Send initial stats
+  try {
+    const statsPath = path.join(__dirname, 'logs', 'bot-stats.json');
+    if (fs.existsSync(statsPath)) {
+      const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+      ws.send(JSON.stringify({ type: 'stats', data: stats }));
+    }
+  } catch (e) {
+    console.error('Failed to send initial stats:', e);
+  }
+});
+
+// Broadcast stats to all connected clients every 1 second
+setInterval(() => {
+  try {
+    const statsPath = path.join(__dirname, 'logs', 'bot-stats.json');
+    if (fs.existsSync(statsPath)) {
+      const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+      
+      // Add timestamp for client-side freshness check
+      stats.serverTime = new Date().toISOString();
+      
+      wss.clients.forEach((client) => {
+        if (client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify({ type: 'stats', data: stats }));
+        }
+      });
+    }
+  } catch (e) {
+    console.error('Stats broadcast error:', e.message);
+  }
+}, 1000); // Update every 1 second for more responsive UI
+
+// Get wallet balances
+app.get('/api/balances', async (req, res) => {
+  try {
+    const provider = new ethers.providers.JsonRpcProvider(process.env.POLYGON_RPC_URL);
+    const walletAddress = process.env.WALLET_ADDRESS;
+    
+    const tokens = {
+      USDC: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+      USDT: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F',
+      WETH: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619',
+      WMATIC: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270'
+    };
+    
+    const balances = {
+      address: walletAddress,
+      MATIC: ethers.utils.formatEther(await provider.getBalance(walletAddress))
+    };
+    
+    for (const [name, address] of Object.entries(tokens)) {
+      try {
+        const contract = new ethers.Contract(
+          address,
+          ['function balanceOf(address) view returns (uint256)', 'function decimals() view returns (uint8)'],
+          provider
+        );
+        const balance = await contract.balanceOf(walletAddress);
+        const decimals = await contract.decimals();
+        balances[name] = ethers.utils.formatUnits(balance, decimals);
+      } catch (e) {
+        balances[name] = '0';
+      }
+    }
+    
+    res.json(balances);
+  } catch (error) {
+    console.error('Balance error:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get bot stats from shared stats file
+app.get('/api/stats', (req, res) => {
+  try {
+    const statsPath = path.join(__dirname, 'logs', 'bot-stats.json');
+    
+    if (fs.existsSync(statsPath)) {
+      const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+      res.json(stats);
+    } else {
+      // Return empty stats if file doesn't exist yet
+      res.json({
+        lastUpdated: new Date().toISOString(),
+        bots: {},
+        aggregated: {
+          totalProfit: 0,
+          totalScans: 0,
+          successfulTrades: 0,
+          totalLiquidations: 0,
+          gasSpent: 0
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Stats error:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get PM2 process status
+app.get('/api/pm2', (req, res) => {
+  try {
+    const pm2List = execSync('pm2 jlist', { encoding: 'utf8' });
+    const processes = JSON.parse(pm2List);
+    
+    const botStatus = {};
+    processes.forEach(proc => {
+      if (proc.name && proc.name !== 'dashboard') {
+        botStatus[proc.name] = {
+          status: proc.pm2_env.status,
+          uptime: proc.pm2_env.pm_uptime,
+          restarts: proc.pm2_env.restart_time,
+          memory: Math.round(proc.monit.memory / 1024 / 1024),
+          cpu: proc.monit.cpu
+        };
+      }
+    });
+    
+    res.json(botStatus);
+  } catch (error) {
+    console.error('PM2 error:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get contract balances
+app.get('/api/contracts', async (req, res) => {
+  try {
+    const provider = new ethers.providers.JsonRpcProvider(process.env.POLYGON_RPC_URL);
+    
+    const contracts = {
+      flashArbitrage: process.env.FLASH_ARBITRAGE_CONTRACT_ADDRESS,
+      simpleArbitrage: process.env.ARBITRAGE_CONTRACT_ADDRESS
+    };
+    
+    const balances = {};
+    
+    for (const [name, address] of Object.entries(contracts)) {
+      if (address) {
+        const balance = await provider.getBalance(address);
+        balances[name] = {
+          address: address,
+          balance: ethers.utils.formatEther(balance) + ' MATIC'
+        };
+      }
+    }
+    
+    res.json(balances);
+  } catch (error) {
+    console.error('Contract balance error:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get recent PM2 logs
+app.get('/api/logs/:bot', (req, res) => {
+  try {
+    const { bot } = req.params;
+    const lines = parseInt(req.query.lines) || 50;
+    
+    // Get logs from PM2
+    const logs = execSync(`pm2 logs ${bot} --lines ${lines} --nostream --raw`, { 
+      encoding: 'utf8',
+      timeout: 5000 
+    });
+    
+    const logLines = logs.split('\n')
+      .filter(l => l.trim())
+      .filter(l => !l.includes('dotenv'))  // Filter out dotenv messages
+      .filter(l => !l.includes('PM2'))     // Filter out PM2 messages
+      .slice(-lines);
+    res.json({ logs: logLines });
+  } catch (error) {
+    console.error('Log error:', error.message);
+    res.json({ logs: [`No logs available for ${req.params.bot}`] });
+  }
+});
+
+// Get live logs from stats file
+app.get('/api/bot-logs/:bot', (req, res) => {
+  try {
+    const { bot } = req.params;
+    const statsPath = path.join(__dirname, 'logs', 'bot-stats.json');
+    
+    if (fs.existsSync(statsPath)) {
+      const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+      const botStats = stats.bots[bot];
+      
+      if (botStats && botStats.logs) {
+        res.json({ logs: botStats.logs });
+      } else {
+        res.json({ logs: [] });
+      }
+    } else {
+      res.json({ logs: [] });
+    }
+  } catch (error) {
+    console.error('Bot log error:', error.message);
+    res.json({ logs: [] });
+  }
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    network: 'Polygon Mainnet',
+    wallet: process.env.WALLET_ADDRESS
+  });
+});
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/old', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index-old.html'));
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n🚀 Dashboard running on port ${PORT}`);
+  console.log(`📊 Monitoring wallet: ${process.env.WALLET_ADDRESS}`);
+  console.log(`🌐 Network: Polygon Mainnet`);
+  console.log(`🔌 WebSocket enabled for real-time updates`);
+  console.log(`\n📡 API endpoints:`);
+  console.log(`   - GET /api/health - Health check`);
+  console.log(`   - GET /api/balances - Wallet balances`);
+  console.log(`   - GET /api/contracts - Contract balances`);
+  console.log(`   - GET /api/stats - Bot statistics`);
+  console.log(`   - GET /api/pm2 - PM2 process status`);
+  console.log(`   - GET /api/logs/:bot - Bot logs`);
+  console.log(`   - WS  /          - WebSocket for real-time stats\n`);
+});
+
+// Graceful shutdown
+process.on('SIGINT', () => {
+  console.log('\n🛑 Shutting down dashboard...');
+  wss.close();
+  server.close(() => {
+    console.log('✅ Dashboard stopped');
+    process.exit(0);
+  });
+});

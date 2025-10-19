@@ -3,7 +3,7 @@ require('dotenv').config();
 
 async function checkMyNFTs() {
   const provider = new ethers.JsonRpcProvider(process.env.POLYGON_RPC_URL);
-  const myAddress = process.env.WALLET_ADDRESS || '0xf0Fd2F7AeE08D91A5E20d5bB767Db2a6c75433eF';
+  const myAddress = process.env.WALLET_ADDRESS || '';
   
   console.log(`\n🎨 Checking YOUR NFTs for: ${myAddress}\n`);
   

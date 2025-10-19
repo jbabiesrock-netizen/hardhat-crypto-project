@@ -1,24 +1,31 @@
 const { ethers } = require('ethers');
 const { EventEmitter } = require('events');
-const { createProvider } = require('./utils/provider');
+const StatsManager = require('../shared/stats-manager');
 require('dotenv').config();
 
 class JITLiquidityBot extends EventEmitter {
   constructor(config = {}) {
     super();
-    this.provider = createProvider(
-      config.rpcUrl || process.env.POLYGON_RPC_URL || 'https://polygon-rpc.com',
-      config.wsUrl || process.env.POLYGON_WS_URL || 'wss://polygon-mainnet.g.alchemy.com/v2/YOUR_API_KEY'
-    );
+    this.stats = new StatsManager('jit');
+    const rpcUrl = config.rpcUrl || process.env.POLYGON_RPC_URL || 'https://polygon-rpc.com';
+    const wsUrl = config.wsUrl || process.env.POLYGON_WS_URL;
+    
+    // Use WebSocket if available, otherwise HTTP (ethers v5)
+    if (wsUrl && wsUrl !== 'wss://polygon-mainnet.g.alchemy.com/v2/YOUR_API_KEY') {
+      this.provider = new ethers.providers.WebSocketProvider(wsUrl);
+    } else {
+      this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+      this.emit('log', '⚠️ No WebSocket URL configured - using HTTP polling (less efficient)');
+    }
     this.wallet = config.privateKey
       ? new ethers.Wallet(config.privateKey, this.provider)
       : null;
-    this.minSwapSize = config.minSwapSize || ethers.parseEther('1'); // Min 1 WMATIC/WETH
+    this.minSwapSize = config.minSwapSize || ethers.utils.parseEther('1'); // Min 1 WMATIC/WETH
     this.liquidityMultiplier = config.liquidityMultiplier || 2;
     this.tickRange = config.tickRange || 200;
     this.gasPriorityMultiplier = config.gasPriorityMultiplier || 2;
     this.isRunning = false;
-    this.stats = {
+    this.botStats = {
       swapsDetected: 0,
       liquidityProvided: 0,
       feesEarned: 0,
@@ -80,7 +87,7 @@ class JITLiquidityBot extends EventEmitter {
     const amountIn = swapParams.amountIn;
     if (amountIn.lt(this.minSwapSize)) return;
 
-    this.stats.swapsDetected++;
+    this.botStats.swapsDetected++;
     const targetPool = this.targetPools.find(pool =>
       (pool.token0.toLowerCase() === swapParams.tokenIn.toLowerCase() &&
        pool.token1.toLowerCase() === swapParams.tokenOut.toLowerCase() &&
@@ -95,7 +102,7 @@ class JITLiquidityBot extends EventEmitter {
       return;
     }
 
-    this.emit('log', `🎯 Large swap detected: ${ethers.formatUnits(amountIn, targetPool.decimals0)} ${targetPool.token0} in pool ${targetPool.address}`);
+    this.emit('log', `🎯 Large swap detected: ${ethers.utils.formatUnits(amountIn, targetPool.decimals0)} ${targetPool.token0} in pool ${targetPool.address}`);
     await this.executeJIT(targetPool, amountIn, swapParams, txHash);
   }
 
@@ -106,7 +113,7 @@ class JITLiquidityBot extends EventEmitter {
   async executeJIT(pool, swapAmount, swapParams, victimTxHash) {
     try {
       const startTime = Date.now();
-      this.emit('log', `💧 Executing JIT for ${ethers.formatUnits(swapAmount, pool.decimals0)} swap in pool ${pool.address}`);
+      this.emit('log', `💧 Executing JIT for ${ethers.utils.formatUnits(swapAmount, pool.decimals0)} swap in pool ${pool.address}`);
 
       const poolContract = new ethers.Contract(
         pool.address,
@@ -120,8 +127,8 @@ class JITLiquidityBot extends EventEmitter {
       const tickUpper = Math.floor(currentTick / 10) * 10 + this.tickRange;
 
       // Adjust amount based on token decimals
-      const amountInFormatted = parseFloat(ethers.formatUnits(swapAmount, pool.decimals0));
-      const liquidityAmount = ethers.parseUnits(
+      const amountInFormatted = parseFloat(ethers.utils.formatUnits(swapAmount, pool.decimals0));
+      const liquidityAmount = ethers.utils.parseUnits(
         (amountInFormatted * this.liquidityMultiplier).toString(),
         pool.decimals0
       );
@@ -132,7 +139,7 @@ class JITLiquidityBot extends EventEmitter {
         return;
       }
 
-      this.stats.liquidityProvided++;
+      this.botStats.liquidityProvided++;
       this.emit('log', `✅ Liquidity added, Position ID: ${positionId}`);
 
       this.emit('log', `⏳ Waiting for swap ${victimTxHash} to execute...`);
@@ -146,7 +153,7 @@ class JITLiquidityBot extends EventEmitter {
       await this.removeLiquidity(positionId, pool);
 
       const holdTime = Date.now() - startTime;
-      this.stats.avgHoldTime = (this.stats.avgHoldTime * (this.stats.liquidityProvided - 1) + holdTime) / this.stats.liquidityProvided;
+      this.botStats.avgHoldTime = (this.botStats.avgHoldTime * (this.botStats.liquidityProvided - 1) + holdTime) / this.botStats.liquidityProvided;
       this.emit('log', `🎉 JIT cycle complete! Hold time: ${holdTime}ms`);
     } catch (error) {
       this.emit('log', `❌ JIT execution failed for pool ${pool.address}: ${error.message}`);
@@ -216,7 +223,7 @@ class JITLiquidityBot extends EventEmitter {
       });
 
       const gasCost = receipt.gasUsed.mul(receipt.effectiveGasPrice || receipt.gasPrice);
-      this.stats.gasSpent += parseFloat(ethers.formatEther(gasCost));
+      this.botStats.gasSpent += parseFloat(ethers.utils.formatEther(gasCost));
 
       return tokenId.toString();
     } catch (error) {
@@ -280,8 +287,8 @@ class JITLiquidityBot extends EventEmitter {
         const parsedEvent = nftManager.interface.parseLog(collectEvent);
         const fees0 = parsedEvent.args.amount0;
         const fees1 = parsedEvent.args.amount1;
-        const totalFees = parseFloat(ethers.formatUnits(fees0, pool.decimals0)) + parseFloat(ethers.formatUnits(fees1, pool.decimals1));
-        this.stats.feesEarned += totalFees;
+        const totalFees = parseFloat(ethers.utils.formatUnits(fees0, pool.decimals0)) + parseFloat(ethers.utils.formatUnits(fees1, pool.decimals1));
+        this.botStats.feesEarned += totalFees;
         this.emit('log', `💰 Fees collected: ${totalFees.toFixed(6)} tokens`);
       }
 
@@ -289,7 +296,7 @@ class JITLiquidityBot extends EventEmitter {
       await burnTx.wait();
 
       this.activePositions.delete(positionId);
-      this.stats.netProfit = this.stats.feesEarned - this.stats.gasSpent;
+      this.botStats.netProfit = this.botStats.feesEarned - this.botStats.gasSpent;
       this.emit('log', `🔥 Position ${positionId} burned and removed`);
     } catch (error) {
       this.emit('log', `❌ Remove liquidity failed for position ${positionId}: ${error.message}`);
@@ -308,7 +315,7 @@ class JITLiquidityBot extends EventEmitter {
       const amountNeeded = ethers.BigNumber.from(amount);
 
       if (allowance.lt(amountNeeded)) {
-        this.emit('log', `🔓 Approving ${tokenAddress} for ${ethers.formatUnits(amountNeeded, 18)}...`);
+        this.emit('log', `🔓 Approving ${tokenAddress} for ${ethers.utils.formatUnits(amountNeeded, 18)}...`);
         const approveTx = await token.approve(spender, amountNeeded, { gasLimit: ethers.BigNumber.from('100000') });
         await approveTx.wait();
         this.emit('log', `✅ Token ${tokenAddress} approved`);
@@ -323,20 +330,44 @@ class JITLiquidityBot extends EventEmitter {
     }
     this.isRunning = true;
     this.emit('log', '🚀 Starting JIT Liquidity Bot...');
+    this.stats.setStatus('running');
+    this.stats.addLog('🚀 JIT Liquidity Bot started');
+    
     try {
       if (!this.wallet) {
         throw new Error('Wallet not configured');
       }
       const balance = await this.provider.getBalance(this.wallet.address);
-      this.emit('log', `💰 Wallet balance: ${ethers.formatEther(balance)} MATIC`);
-      if (balance < ethers.parseEther('1')) {
+      this.emit('log', `💰 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
+      this.stats.addLog(`💰 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
+      
+      if (balance.lt(ethers.utils.parseEther('1'))) {
         this.emit('log', '⚠️ Warning: Low balance. Need at least 1 MATIC for gas + liquidity');
+        this.stats.addLog('⚠️ Warning: Low balance');
       }
+      
       await this.monitorPendingSwaps();
       this.emit('log', '✅ Bot started successfully');
+      this.stats.addLog('✅ Bot started successfully');
       this.emit('update', this.getStatus());
+      
+      // Update stats periodically
+      this.statsInterval = setInterval(() => {
+        this.stats.updateBotStats({
+          status: 'running',
+          swapsDetected: this.botStats.swapsDetected || 0,
+          liquidityProvided: this.botStats.liquidityProvided || 0,
+          feesEarned: this.botStats.feesEarned || 0,
+          gasSpent: this.botStats.gasSpent || 0,
+          netProfit: this.botStats.netProfit || 0,
+          avgHoldTime: this.botStats.avgHoldTime || 0
+        });
+      }, 10000); // Update every 10 seconds
+      
     } catch (error) {
       this.isRunning = false;
+      this.stats.setStatus('stopped');
+      this.stats.addLog(`❌ Failed to start: ${error.message}`);
       this.emit('log', `❌ Failed to start: ${error.message}`);
       throw error;
     }
@@ -345,28 +376,37 @@ class JITLiquidityBot extends EventEmitter {
   async stop() {
     this.isRunning = false;
     this.provider.removeAllListeners('pending');
+    
+    if (this.statsInterval) {
+      clearInterval(this.statsInterval);
+    }
+    
     if (this.activePositions.size > 0) {
       this.emit('log', `🧹 Cleaning up ${this.activePositions.size} active positions...`);
+      this.stats.addLog(`🧹 Cleaning up ${this.activePositions.size} active positions`);
       for (const [positionId, positionData] of this.activePositions) {
         await this.removeLiquidity(positionId, { address: positionData.pool });
       }
     }
+    
     this.emit('log', '🛑 JIT Liquidity Bot stopped');
+    this.stats.setStatus('stopped');
+    this.stats.addLog('🛑 JIT Liquidity Bot stopped');
     this.emit('update', this.getStatus());
   }
 
   getStatus() {
     return {
       isRunning: this.isRunning,
-      swapsDetected: this.stats.swapsDetected,
-      liquidityProvided: this.stats.liquidityProvided,
-      feesEarned: this.stats.feesEarned.toFixed(6) + ' tokens',
-      gasSpent: this.stats.gasSpent.toFixed(6) + ' MATIC',
-      netProfit: this.stats.netProfit.toFixed(6) + ' tokens',
+      swapsDetected: this.botStats.swapsDetected,
+      liquidityProvided: this.botStats.liquidityProvided,
+      feesEarned: this.botStats.feesEarned.toFixed(6) + ' tokens',
+      gasSpent: this.botStats.gasSpent.toFixed(6) + ' MATIC',
+      netProfit: this.botStats.netProfit.toFixed(6) + ' tokens',
       activePositions: this.activePositions.size,
-      avgHoldTime: this.stats.avgHoldTime.toFixed(0) + 'ms',
-      successRate: this.stats.swapsDetected > 0
-        ? ((this.stats.liquidityProvided / this.stats.swapsDetected) * 100).toFixed(2) + '%'
+      avgHoldTime: this.botStats.avgHoldTime.toFixed(0) + 'ms',
+      successRate: this.botStats.swapsDetected > 0
+        ? ((this.botStats.liquidityProvided / this.botStats.swapsDetected) * 100).toFixed(2) + '%'
         : '0%'
     };
   }
@@ -379,7 +419,7 @@ if (require.main === module) {
     rpcUrl: process.env.POLYGON_RPC_URL,
     wsUrl: process.env.POLYGON_WS_URL,
     privateKey: process.env.PRIVATE_KEY,
-    minSwapSize: ethers.parseEther('1'),
+    minSwapSize: ethers.utils.parseEther('1'),
     liquidityMultiplier: 2,
     tickRange: 200,
     gasPriorityMultiplier: 2

@@ -59,7 +59,6 @@ const SafeNumberFormatter = {
 class FlashLoanBot {
   constructor(config = {}) {
     this.config = {
-      dryRun: config.dryRun !== false,
       minProfitThreshold: config.minProfitThreshold || 0.0001, // Lower threshold for small capital
       maxLoanAmount: config.maxLoanAmount || 5, // Start with 1-5 USDC for small capital
       minLoanAmount: config.minLoanAmount || 1, // Minimum 1 USDC
@@ -96,8 +95,6 @@ class FlashLoanBot {
     } catch (err) {
       this.log('error', `Could not read balance: ${err.message}`);
     }
-
-    this.log('info', `Mode: ${this.config.dryRun ? 'SIMULATION' : 'LIVE'}`);
 
     this.isRunning = true;
     this.startTime = Date.now();
@@ -195,23 +192,9 @@ class FlashLoanBot {
 
     this.stats.executedTrades++;
 
-    if (this.config.dryRun) {
-      this.log('info', '[SIMULATION] Executing flash loan...');
-      setTimeout(() => {
-        const success = Math.random() < 0.75;
-        if (success) {
-          this.stats.successfulTrades++;
-          this.stats.netProfit += opportunity.netProfit;
-          this.log('success', `[SIMULATION] Flash loan successful! Profit: $${opportunity.netProfit.toFixed(2)}`);
-        } else {
-          this.stats.netProfit -= opportunity.gasCost;
-          this.log('error', `[SIMULATION] Flash loan failed! Lost: $${opportunity.gasCost.toFixed(2)}`);
-        }
-      }, Math.random() * 3000 + 1000);
-      return;
-    }
-
-    // Live execution path goes here (Aave flash loan, swap, repay) - implement carefully and test with callStatic
+    // Live execution path - Aave flash loan, swap, repay
+    this.log('info', '⚠️ Flash loan execution not yet implemented - requires deployed contracts');
+    // TODO: Implement actual flash loan execution when contracts are deployed
   }
 
   getStatus() {

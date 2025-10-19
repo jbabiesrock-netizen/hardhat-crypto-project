@@ -14,7 +14,27 @@ class FlashLoanBot extends EventEmitter {
       ? new ethers.Wallet(process.env.PRIVATE_KEY, this.provider)
       : null;
     this.minProfitThreshold = config.minProfitThreshold || parseFloat(process.env.MIN_PROFIT_THRESHOLD || '5'); // USD
-    this.contractAddress = config.contractAddress || process.env.FLASH_LOAN_LIQUIDATOR_ADDRESS || '0xae4F526BD130858fB5A5F96da0A89f69cC561A44';
+    this.contractAddress = config.contractAddress || process.env.FLASH_LOAN_CONTRACT;
+    
+    // Contract ABI for flash loan execution
+    this.contractABI = [
+      'function executeFlashLiquidation(address borrower, address collateralAsset, address debtAsset, uint256 debtToCover, address uniswapPool, uint24 swapFee) external',
+      'function owner() view returns (address)',
+      'function withdrawToken(address token, uint256 amount) external',
+      'event LiquidationExecuted(address indexed borrower, address collateralAsset, address debtAsset, uint256 debtToCover, uint256 profit)'
+    ];
+    
+    this.contract = this.contractAddress && this.wallet
+      ? new ethers.Contract(this.contractAddress, this.contractABI, this.wallet)
+      : null;
+    
+    // Aave V3 Pool for checking health factors
+    this.aavePoolAddress = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
+    this.aavePoolABI = [
+      'function getUserAccountData(address user) external view returns (uint256 totalCollateralBase, uint256 totalDebtBase, uint256 availableBorrowsBase, uint256 currentLiquidationThreshold, uint256 ltv, uint256 healthFactor)'
+    ];
+    this.aavePool = new ethers.Contract(this.aavePoolAddress, this.aavePoolABI, this.provider);
+    
     this.isRunning = false;
     this.lastError = null;
     this.totalScans = 0;
@@ -23,29 +43,62 @@ class FlashLoanBot extends EventEmitter {
     this.successfulTrades = 0;
     this.netProfit = 0;
     this.successRate = 0;
-    this.emit('log', 'FlashLoanBot initialized');
+    
+    if (!this.contractAddress) {
+      this.emit('log', '⚠️  No FLASH_LOAN_CONTRACT configured - deploy contract first');
+    } else {
+      this.emit('log', `FlashLoanBot initialized with contract: ${this.contractAddress}`);
+    }
   }
 
   async scanForOpportunities() {
     if (!this.isRunning) return;
+    
+    if (!this.contract) {
+      this.emit('log', '⚠️  Flash loan contract not configured - skipping scan');
+      return;
+    }
+    
     this.totalScans++;
     this.emit('log', `🔍 Scanning for flash loan opportunities... (Scan #${this.totalScans})`);
     
     try {
-      // TODO: Replace with real liquidation target fetch logic, e.g. Aave subgraph query or on-chain calls
-      // Placeholder: Call a live oracle or fetch from subgraph to get liquidation candidates
+      // Load known borrowers from liquidation targets file
+      const fs = require('fs');
+      const path = require('path');
+      const targetsFile = path.join(__dirname, 'liquidation-targets.json');
       
-      // Example logic structure for real candidate detection (stub below):
-      // const targets = await fetchLiquidationTargets();
-      // for (const target of targets) {
-      //   const healthFactor = await fetchHealthFactor(target.borrower);
-      //   if (healthFactor < 1.0) {
-      //     const potentialProfit = await estimateProfit(target);
-      //     if (potentialProfit > this.minProfitThreshold) {
-      //       await this.executeFlashLoanLiquidation(target, potentialProfit);
-      //     }
-      //   }
-      // }
+      let borrowers = [];
+      if (fs.existsSync(targetsFile)) {
+        const data = JSON.parse(fs.readFileSync(targetsFile, 'utf8'));
+        borrowers = data.targets || [];
+      }
+      
+      if (borrowers.length === 0) {
+        this.emit('log', '📭 No liquidation targets found - run: node scripts/find-aave-targets.js');
+        return;
+      }
+      
+      this.emit('log', `📊 Checking ${borrowers.length} potential targets...`);
+      
+      // Check each borrower's health factor
+      for (const borrower of borrowers.slice(0, 10)) { // Check first 10 to save gas
+        try {
+          const accountData = await this.aavePool.getUserAccountData(borrower);
+          const healthFactor = parseFloat(ethers.formatUnits(accountData.healthFactor, 18));
+          
+          if (healthFactor < 1.0 && healthFactor > 0) {
+            this.totalOpportunities++;
+            this.emit('log', `🎯 Found liquidation target! Borrower: ${borrower}, Health: ${healthFactor.toFixed(4)}`);
+            
+            // TODO: Calculate exact profit and execute
+            // For now, just log the opportunity
+            this.emit('log', `⚠️  Flash loan execution not yet implemented - would liquidate ${borrower}`);
+          }
+        } catch (e) {
+          // Skip invalid borrowers
+        }
+      }
       
     } catch (error) {
       this.lastError = error.message;

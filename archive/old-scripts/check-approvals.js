@@ -2,7 +2,7 @@ const ethers = require('ethers');
 require('dotenv').config();
 
 const provider = new ethers.JsonRpcProvider(process.env.POLYGON_RPC_URL);
-const wallet = '0xf0Fd2F7AeE08D91A5E20d5bB767Db2a6c75433eF';
+const wallet = process.env.WALLET_ADDRESS || '0x20ED52f85083b61413C1CbE8337e0AEFDAF4d05c';
 const router = '0xE592427A0AEce92De3Edee1F18E0157C05861564';
 
 const erc20ABI = ['function allowance(address owner, address spender) view returns (uint256)'];

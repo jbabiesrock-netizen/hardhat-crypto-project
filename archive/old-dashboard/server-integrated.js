@@ -666,7 +666,7 @@ async function stopBots() {
 // ============================================
 // START SERVER
 // ============================================
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   logger.log('server', `🤖 Dashboard: http://localhost:${PORT}`);
   logger.log('server', `📁 Logs: ${logger.logsDir}`);
   

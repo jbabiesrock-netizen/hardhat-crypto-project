@@ -1,17 +1,18 @@
 const { ethers } = require('ethers');
 const { EventEmitter } = require('events');
+const StatsManager = require('../shared/stats-manager');
 require('dotenv').config();
 
 class YieldFarmingBot extends EventEmitter {
   constructor(config = {}) {
     super();
     this.provider = config.wsUrl
-      ? new ethers.WebSocketProvider(config.wsUrl)
-      : new ethers.JsonRpcProvider(config.rpcUrl || process.env.POLYGON_RPC_URL || 'https://polygon-rpc.com');
+      ? new ethers.providers.WebSocketProvider(config.wsUrl)
+      : new ethers.providers.JsonRpcProvider(config.rpcUrl || process.env.POLYGON_RPC_URL || 'https://polygon-rpc.com');
     this.wallet = process.env.PRIVATE_KEY
       ? new ethers.Wallet(process.env.PRIVATE_KEY, this.provider)
       : null;
-    this.minAPY = config.minAPY || parseFloat(process.env.MIN_APY || '10');
+    this.minAPY = config.minAPY || parseFloat(process.env.MIN_APY || '1');
     this.isRunning = false;
     this.lastError = null;
     this.activePositions = 0;
@@ -22,9 +23,12 @@ class YieldFarmingBot extends EventEmitter {
     this.positions = [];
     this.scanInterval = null;
     
+    // Stats manager for dashboard communication
+    this.stats = new StatsManager('yield');
+    
     // Polygon token addresses
     this.tokens = {
-      USDC: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', // Native USDC (not USDC.e)
+      USDC: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174', // USDC.e (bridged USDC)
       WMATIC: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
       WETH: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619'
     };
@@ -64,7 +68,7 @@ class YieldFarmingBot extends EventEmitter {
       const tokenContract = new ethers.Contract(tokenAddress, tokenAbi, this.provider);
       const balance = await tokenContract.balanceOf(this.wallet.address);
       const symbol = await tokenContract.symbol();
-      const balanceFormatted = ethers.formatUnits(balance, decimals);
+      const balanceFormatted = ethers.utils.formatUnits(balance, decimals);
       this.emit('log', `💰 ${symbol} balance: ${balanceFormatted}`);
       return { balance, balanceFormatted, symbol };
     } catch (error) {
@@ -80,9 +84,9 @@ class YieldFarmingBot extends EventEmitter {
     try {
       // Check MATIC balance for gas
       const maticBalance = await this.provider.getBalance(this.wallet.address);
-      const maticFormatted = ethers.formatEther(maticBalance);
+      const maticFormatted = ethers.utils.formatEther(maticBalance);
       this.emit('log', `⛽ MATIC balance: ${maticFormatted}`);
-      
+                             
       if (parseFloat(maticFormatted) < 0.1) {
         this.emit('log', '⚠️ Low MATIC balance for gas fees. Need at least 0.1 MATIC.');
         return;
@@ -95,7 +99,7 @@ class YieldFarmingBot extends EventEmitter {
           const token1Info = await this.checkTokenBalance(pool.token1, pool.decimals1);
           
           // Need at least some tokens to deposit
-          if (token0Info.balance === 0n && token1Info.balance === 0n) {
+          if (token0Info.balance.isZero() && token1Info.balance.isZero()) {
             this.emit('log', `⚠️ No ${pool.token} tokens to deposit. Skipping.`);
             continue;
           }
@@ -108,20 +112,20 @@ class YieldFarmingBot extends EventEmitter {
             
             // Only deposit if we have less than 3 positions and have balance
             if (this.positions.length < 3) {
-              // Use 10% of available balance or max $10 worth
-              const amount0 = token0Info.balance > 0n 
-                ? token0Info.balance / 10n 
-                : 0n;
-              const amount1 = token1Info.balance > 0n 
-                ? token1Info.balance / 10n 
-                : 0n;
+              // Use 80% of available balance for better yields
+              const amount0 = token0Info.balance.gt(0) 
+                ? token0Info.balance.mul(80).div(100) 
+                : ethers.BigNumber.from(0);
+              const amount1 = token1Info.balance.gt(0) 
+                ? token1Info.balance.mul(80).div(100) 
+                : ethers.BigNumber.from(0);
               
-              // Minimum amounts to avoid failed transactions (roughly $1 worth)
-              const minAmount0 = pool.decimals0 === 18 ? ethers.parseEther('0.001') : ethers.parseUnits('1', pool.decimals0);
-              const minAmount1 = pool.decimals1 === 18 ? ethers.parseEther('0.001') : ethers.parseUnits('1', pool.decimals1);
+              // Minimum amounts to avoid failed transactions (roughly $0.10 worth)
+              const minAmount0 = pool.decimals0 === 18 ? ethers.utils.parseEther('0.0001') : ethers.utils.parseUnits('0.1', pool.decimals0);
+              const minAmount1 = pool.decimals1 === 18 ? ethers.utils.parseEther('0.0001') : ethers.utils.parseUnits('0.1', pool.decimals1);
               
               // Only deposit if amounts are above minimum thresholds
-              if ((amount0 >= minAmount0 || amount0 === 0n) && (amount1 >= minAmount1 || amount1 === 0n) && (amount0 > 0n || amount1 > 0n)) {
+              if ((amount0.gte(minAmount0) || amount0.isZero()) && (amount1.gte(minAmount1) || amount1.isZero()) && (amount0.gt(0) || amount1.gt(0))) {
                 await this.depositToPool(pool, amount0, amount1, currentAPY);
               } else {
                 this.emit('log', `⚠️ Skipping ${pool.token} - amounts too small (need ~$1 minimum per token)`);
@@ -135,9 +139,21 @@ class YieldFarmingBot extends EventEmitter {
 
       this.updateROI();
       this.emit('update', this.getStatus());
+      
+      // Update stats
+      this.stats.updateBotStats({
+        positions: this.activePositions,
+        deposited: this.totalDeposited,
+        earned: this.totalEarned,
+        roi: this.roi,
+        rebalances: this.rebalances,
+        lastScan: new Date().toISOString()
+      });
+      
     } catch (error) {
       this.lastError = error.message;
       this.emit('log', `❌ Yield scan failed: ${error.message}`);
+      this.stats.addLog(`❌ Scan failed: ${error.message}`, 'error');
     }
   }
 
@@ -161,28 +177,38 @@ class YieldFarmingBot extends EventEmitter {
         'function allowance(address owner, address spender) view returns (uint256)'
       ];
       
-      if (amount0 > 0n) {
+      if (amount0.gt(0)) {
         const token0Contract = new ethers.Contract(pool.token0, tokenAbi, this.wallet);
         const allowance0 = await token0Contract.allowance(this.wallet.address, this.positionManagerAddress);
         
-        if (allowance0 < amount0) {
+        if (allowance0.lt(amount0)) {
           this.emit('log', `🔓 Approving token0...`);
+          const feeData = await this.provider.getFeeData();
+          const minPriorityFee = ethers.utils.parseUnits('30', 'gwei'); // 30 gwei minimum
+          const maxPriorityFee = feeData.maxPriorityFeePerGas.gt(minPriorityFee) ? feeData.maxPriorityFeePerGas : minPriorityFee;
           const approveTx0 = await token0Contract.approve(this.positionManagerAddress, amount0, { 
-            gasLimit: 200000 
+            gasLimit: 200000,
+            maxFeePerGas: feeData.maxFeePerGas.add(maxPriorityFee),
+            maxPriorityFeePerGas: maxPriorityFee
           });
           await approveTx0.wait();
           this.emit('log', `✅ Token0 approved`);
         }
       }
       
-      if (amount1 > 0n) {
+      if (amount1.gt(0)) {
         const token1Contract = new ethers.Contract(pool.token1, tokenAbi, this.wallet);
         const allowance1 = await token1Contract.allowance(this.wallet.address, this.positionManagerAddress);
         
-        if (allowance1 < amount1) {
+        if (allowance1.lt(amount1)) {
           this.emit('log', `🔓 Approving token1...`);
+          const feeData = await this.provider.getFeeData();
+          const minPriorityFee = ethers.utils.parseUnits('30', 'gwei'); // 30 gwei minimum
+          const maxPriorityFee = feeData.maxPriorityFeePerGas.gt(minPriorityFee) ? feeData.maxPriorityFeePerGas : minPriorityFee;
           const approveTx1 = await token1Contract.approve(this.positionManagerAddress, amount1, { 
-            gasLimit: 200000 
+            gasLimit: 200000,
+            maxFeePerGas: feeData.maxFeePerGas.add(maxPriorityFee),
+            maxPriorityFeePerGas: maxPriorityFee
           });
           await approveTx1.wait();
           this.emit('log', `✅ Token1 approved`);
@@ -205,12 +231,19 @@ class YieldFarmingBot extends EventEmitter {
       };
 
       this.emit('log', `💎 Minting LP position...`);
-      const tx = await positionManager.mint(params, { gasLimit: 800000 });
+      const feeData = await this.provider.getFeeData();
+      const minPriorityFee = ethers.utils.parseUnits('30', 'gwei'); // 30 gwei minimum
+      const maxPriorityFee = feeData.maxPriorityFeePerGas.gt(minPriorityFee) ? feeData.maxPriorityFeePerGas : minPriorityFee;
+      const tx = await positionManager.mint(params, { 
+        gasLimit: 800000,
+        maxFeePerGas: feeData.maxFeePerGas.add(maxPriorityFee),
+        maxPriorityFeePerGas: maxPriorityFee
+      });
       this.emit('log', `⏳ Waiting for confirmation... Tx: ${tx.hash}`);
       const receipt = await tx.wait();
 
       // Parse logs to get tokenId
-      const iface = new ethers.Interface(positionManagerAbi);
+      const iface = new ethers.utils.Interface(positionManagerAbi);
       let tokenId = null;
       
       for (const log of receipt.logs) {
@@ -225,8 +258,8 @@ class YieldFarmingBot extends EventEmitter {
         }
       }
 
-      const depositedValue = parseFloat(ethers.formatUnits(amount0, pool.decimals0)) + 
-                            parseFloat(ethers.formatUnits(amount1, pool.decimals1));
+      const depositedValue = parseFloat(ethers.utils.formatUnits(amount0, pool.decimals0)) + 
+                            parseFloat(ethers.utils.formatUnits(amount1, pool.decimals1));
       
       this.totalDeposited += depositedValue;
       this.activePositions++;
@@ -234,8 +267,8 @@ class YieldFarmingBot extends EventEmitter {
       this.positions.push({
         poolAddress: pool.address,
         token: pool.token,
-        amount0: ethers.formatUnits(amount0, pool.decimals0),
-        amount1: ethers.formatUnits(amount1, pool.decimals1),
+        amount0: ethers.utils.formatUnits(amount0, pool.decimals0),
+        amount1: ethers.utils.formatUnits(amount1, pool.decimals1),
         apy: apy,
         tokenId: tokenId || Date.now(), // Fallback to timestamp if can't parse
         timestamp: Date.now()
@@ -357,6 +390,8 @@ class YieldFarmingBot extends EventEmitter {
     
     this.isRunning = true;
     this.emit('log', '🚀 Starting YieldFarmingBot...');
+    this.stats.setStatus('running');
+    this.stats.addLog('🚀 YieldFarmingBot started');
     
     try {
       if (!this.wallet) {
@@ -364,8 +399,9 @@ class YieldFarmingBot extends EventEmitter {
       }
       
       const balance = await this.provider.getBalance(this.wallet.address);
-      this.emit('log', `💼 Wallet balance: ${ethers.formatEther(balance)} MATIC`);
+      this.emit('log', `💼 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
       this.emit('log', `📍 Wallet address: ${this.wallet.address}`);
+      this.stats.addLog(`💼 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
 
       // Initial scan
       await this.scanForOpportunities();
@@ -379,6 +415,8 @@ class YieldFarmingBot extends EventEmitter {
     } catch (error) {
       this.lastError = error.message;
       this.emit('log', `❌ Failed to start YieldFarmingBot: ${error.message}`);
+      this.stats.setStatus('error');
+      this.stats.addLog(`❌ Failed to start: ${error.message}`, 'error');
       this.isRunning = false;
       this.emit('update', this.getStatus());
       throw error;
@@ -393,6 +431,8 @@ class YieldFarmingBot extends EventEmitter {
     
     this.isRunning = false;
     this.emit('log', '🛑 Stopping YieldFarmingBot...');
+    this.stats.setStatus('stopped');
+    this.stats.addLog('🛑 YieldFarmingBot stopped');
 
     // Clear interval
     if (this.scanInterval) {

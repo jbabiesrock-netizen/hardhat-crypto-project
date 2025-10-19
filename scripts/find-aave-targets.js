@@ -26,8 +26,7 @@ const config = {
   outputFile: path.join(__dirname, 'liquidation-targets.json'),
   useOnChainScanning: process.env.USE_ON_CHAIN_SCANNING === 'true' || 'true',
   blockRangeLimit: parseInt(process.env.BLOCK_RANGE_LIMIT) ||'1000', // Enforce Alchemy free tier max
-  totalBlocksToScan: parseInt(process.env.TOTAL_BLOCKS_TO_SCAN) ||'2000',
-  dryRun: process.env.DRY_RUN !== 'false' || 'false'
+  totalBlocksToScan: parseInt(process.env.TOTAL_BLOCKS_TO_SCAN) ||'2000'
 };
 
 const AAVE_POOL_ABI = [

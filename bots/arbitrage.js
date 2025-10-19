@@ -3,13 +3,15 @@ const { ethers } = require('ethers');
 const { EventEmitter } = require('events');
 const { createProvider } = require('../utils/provider');
 const { POLYGON_DEXS, TOKENS, TRADING_PAIRS, ABIS } = require('../config/dex-config');
+const StatsManager = require('../shared/stats-manager');
+const { VolatilityMonitor } = require('../utils/volatility-monitor');
 require('dotenv').config();
 
 class ArbitrageBot extends EventEmitter {
   constructor(config = {}) {
     super();
     // HTTP ONLY - no websockets
-    this.provider = new ethers.JsonRpcProvider(
+    this.provider = new ethers.providers.JsonRpcProvider(
       config.rpcUrl || process.env.POLYGON_RPC_URL || 'https://polygon-mainnet.infura.io/v3/YOUR_KEY'
     );
     
@@ -17,31 +19,49 @@ class ArbitrageBot extends EventEmitter {
       ? new ethers.Wallet(config.privateKey, this.provider)
       : null;
     
-    // CONSERVATIVE thresholds
-    this.minProfitThreshold = config.minProfitThreshold || ethers.parseEther('0.005'); // 0.005 MATIC min
-    this.minProfitPercent = 2.0; // 2% minimum profit
-    this.gasReserve = ethers.parseEther('0.5'); // Reserve 0.5 MATIC for gas
-    this.maxTradeSize = ethers.parseEther('0.5'); // Max 0.5 MATIC per trade
+    // OPTIMIZED thresholds for more opportunities
+    this.minProfitThreshold = config.minProfitThreshold || ethers.utils.parseEther('0.003'); // 0.003 MATIC min
+    this.minProfitPercent = 1.5; // 1.5% minimum profit (lowered for more opportunities)
+    this.gasReserve = ethers.utils.parseEther('0.1'); // Reserve 0.1 MATIC for gas
+    this.maxTradeSize = ethers.utils.parseEther('0.5'); // Max 0.5 MATIC per trade
     
     this.isRunning = false;
     this.lastError = null;
     this.opportunitiesFound = 0;
     this.totalTrades = 0;
     this.successfulTrades = 0;
+    
+    // Stats manager for dashboard communication
+    this.stats = new StatsManager('arbitrage');
     this.failedTrades = 0;
     this.netProfit = 0;
     this.gasSpent = 0;
     this.successRate = 0;
     this.trades = [];
     
+    // Volatility monitoring
+    this.volatilityMonitor = new VolatilityMonitor(this.provider, {
+      normalScanInterval: 45000,      // 45 seconds during normal conditions
+      highVolatilityScanInterval: 15000, // 15 seconds during high volatility
+      highVolatilityThreshold: 2.0    // 2% average price change = high volatility
+    });
+    
     // DEX configuration
     this.dexs = Object.values(POLYGON_DEXS).filter(dex => dex.enabled);
     this.tradingPairs = TRADING_PAIRS;
     this.tokens = TOKENS;
     
-    // Flash swap config (Uniswap V3 native - no contract needed!)
-    this.useFlashSwaps = process.env.USE_FLASH_LOANS === 'true';
-    this.flashSwapMinSize = ethers.parseEther('0.1'); // Min size for flash swaps
+    // Flash swap config (Uniswap V3 native flash loans)
+    this.useFlashSwaps = process.env.USE_FLASH_LOANS !== 'false'; // Enabled by default
+    this.flashSwapMinSize = ethers.utils.parseEther('0.1'); // Min size for flash swaps
+    this.flashArbitrageContract = process.env.FLASH_ARBITRAGE_CONTRACT_ADDRESS;
+    
+    // Flash arbitrage contract ABI
+    this.flashArbitrageAbi = [
+      'function executeArbitrage(address flashPool, address buyDex, address sellDex, address tokenIn, address tokenOut, uint256 amount, uint24 buyFee, uint24 sellFee) external',
+      'function owner() view returns (address)',
+      'function withdrawToken(address token, uint256 amount) external'
+    ];
     
     // Balance cache
     this.cachedBalance = null;
@@ -158,14 +178,14 @@ class ArbitrageBot extends EventEmitter {
   async estimateGasCost() {
     try {
       const feeData = await this.provider.getFeeData();
-      const gasPrice = feeData.gasPrice || ethers.parseUnits('100', 'gwei');
+      const gasPrice = feeData.gasPrice || ethers.utils.parseUnits('100', 'gwei');
       
       // Estimate: 300k gas for swap, 500k for flash swap
       const estimatedGas = this.useFlashSwaps ? 500000n : 300000n;
       return gasPrice * estimatedGas;
     } catch (error) {
       // Conservative fallback
-      return ethers.parseEther('0.05'); // 0.05 MATIC
+      return ethers.utils.parseEther('0.05'); // 0.05 MATIC
     }
   }
   
@@ -177,18 +197,18 @@ class ArbitrageBot extends EventEmitter {
     try {
       // Check balance
       const balance = await this.getCachedBalance();
-      const balanceMatic = parseFloat(ethers.formatEther(balance));
+      const balanceMatic = parseFloat(ethers.utils.formatEther(balance));
       
-      if (balance < this.gasReserve) {
-        this.emit('log', `⚠️ Low balance: ${balanceMatic.toFixed(4)} MATIC (need ${ethers.formatEther(this.gasReserve)} reserve)`);
+      if (balance.lt(this.gasReserve)) {
+        this.emit('log', `⚠️ Low balance: ${balanceMatic.toFixed(4)} MATIC (need ${ethers.utils.formatEther(this.gasReserve)} reserve)`);
         return;
       }
       
-      const availableForTrade = balance - this.gasReserve;
-      const tradeSize = availableForTrade < this.maxTradeSize ? availableForTrade : this.maxTradeSize;
-      const tradeSizeMatic = parseFloat(ethers.formatEther(tradeSize));
+      const availableForTrade = balance.sub(this.gasReserve);
+      const tradeSize = availableForTrade.lt(this.maxTradeSize) ? availableForTrade : this.maxTradeSize;
+      const tradeSizeMatic = parseFloat(ethers.utils.formatEther(tradeSize));
       
-      if (tradeSize < ethers.parseEther('0.01')) {
+      if (tradeSize < ethers.utils.parseEther('0.01')) {
         this.emit('log', `⚠️ Insufficient balance for trades`);
         return;
       }
@@ -201,6 +221,13 @@ class ArbitrageBot extends EventEmitter {
         
         if (quotes.length < 2) continue;
         
+        // Add pair info to quotes for flash loan
+        quotes.forEach(q => {
+          q.pool = pair.pool;
+          q.pairFee = pair.fee;
+          q.path = [pair.tokenIn, pair.tokenOut];
+        });
+        
         // Sort by output (best to worst)
         quotes.sort((a, b) => Number(b.amountOut - a.amountOut));
         
@@ -209,8 +236,12 @@ class ArbitrageBot extends EventEmitter {
         
         if (bestSell.dex === bestBuy.dex) continue; // Same DEX
         
-        const sellAmount = parseFloat(ethers.formatUnits(bestSell.amountOut, bestSell.decimals));
-        const buyAmount = parseFloat(ethers.formatUnits(bestBuy.amountOut, bestBuy.decimals));
+        const sellAmount = parseFloat(ethers.utils.formatUnits(bestSell.amountOut, bestSell.decimals));
+        const buyAmount = parseFloat(ethers.utils.formatUnits(bestBuy.amountOut, bestBuy.decimals));
+        
+        // Track prices for volatility monitoring
+        const avgPrice = (sellAmount + buyAmount) / 2;
+        this.volatilityMonitor.addPrice(pair.name, avgPrice);
         
         // Sanity check: amounts should be similar
         if (Math.abs(sellAmount - buyAmount) / buyAmount > 0.3) {
@@ -222,7 +253,7 @@ class ArbitrageBot extends EventEmitter {
         
         // Estimate costs
         const estimatedGas = await this.estimateGasCost();
-        const gasCostMatic = parseFloat(ethers.formatEther(estimatedGas));
+        const gasCostMatic = parseFloat(ethers.utils.formatEther(estimatedGas));
         const swapFee = tradeSizeMatic * 0.003; // 0.3% swap fee
         const flashFee = this.useFlashSwaps ? tradeSizeMatic * 0.0005 : 0; // 0.05% flash fee
         
@@ -231,7 +262,7 @@ class ArbitrageBot extends EventEmitter {
         const profitPercent = (netProfit / tradeSizeMatic) * 100;
         
         // STRICT validation
-        const minProfit = parseFloat(ethers.formatEther(this.minProfitThreshold));
+        const minProfit = parseFloat(ethers.utils.formatEther(this.minProfitThreshold));
         const isValid = 
           netProfit > minProfit &&
           profitPercent > this.minProfitPercent &&
@@ -240,19 +271,24 @@ class ArbitrageBot extends EventEmitter {
         
         if (isValid) {
           this.opportunitiesFound++;
-          this.emit('log', `🎯 ARBITRAGE OPPORTUNITY on ${pair.name}!`);
+          const oppMsg = `🎯 ARBITRAGE OPPORTUNITY on ${pair.name}! Net: ${netProfit.toFixed(6)} MATIC (${profitPercent.toFixed(2)}%)`;
+          this.emit('log', oppMsg);
           this.emit('log', `   Buy:  ${bestBuy.dex} = ${buyAmount.toFixed(6)}`);
           this.emit('log', `   Sell: ${bestSell.dex} = ${sellAmount.toFixed(6)}`);
           this.emit('log', `   Gross Profit: ${grossProfitMatic.toFixed(6)} MATIC`);
           this.emit('log', `   Costs: Gas ${gasCostMatic.toFixed(6)} + Fees ${(swapFee + flashFee).toFixed(6)}`);
           this.emit('log', `   Net Profit: ${netProfit.toFixed(6)} MATIC (${profitPercent.toFixed(2)}%)`);
+          this.stats.addLog(oppMsg);
+          this.stats.incrementCounter('opportunities');
           
           // Execute (flash swap if size permits)
           if (this.useFlashSwaps && tradeSize >= this.flashSwapMinSize) {
             this.emit('log', `⚡ Using FLASH SWAP`);
+            this.stats.addLog(`⚡ Executing flash swap arbitrage`);
             await this.executeFlashSwapArbitrage(bestBuy, bestSell, tradeSize, netProfit);
           } else {
             this.emit('log', `💰 Using REGULAR ARBITRAGE`);
+            this.stats.addLog(`💰 Executing regular arbitrage`);
             await this.executeRegularArbitrage(bestBuy, bestSell, tradeSize, netProfit);
           }
           
@@ -264,9 +300,21 @@ class ArbitrageBot extends EventEmitter {
       this.updateSuccessRate();
       this.emit('update', this.getStatus());
       
+      // Update stats
+      this.stats.updateBotStats({
+        opportunities: this.opportunitiesFound,
+        trades: this.totalTrades,
+        successful: this.successfulTrades,
+        failed: this.failedTrades,
+        netProfit: this.netProfit || 0,
+        gasSpent: this.gasSpent || 0,
+        lastScan: new Date().toISOString()
+      });
+      
     } catch (error) {
       this.lastError = error.message;
       this.emit('log', `❌ Scan failed: ${error.message}`);
+      this.stats.addLog(`❌ Scan failed: ${error.message}`, 'error');
     }
   }
   
@@ -275,17 +323,108 @@ class ArbitrageBot extends EventEmitter {
       this.totalTrades++;
       this.emit('log', `⚡ Executing FLASH SWAP arbitrage...`);
       
-      // Uniswap V3 flash swap is done via the swap callback
-      // We'll use the router with a custom callback contract (or direct pool interaction)
-      // For simplicity, let's do a two-step regular arb (upgrade to flash callback later)
+      if (!this.flashArbitrageContract) {
+        this.emit('log', `⚠️ Flash arbitrage contract not configured - falling back to regular arb`);
+        await this.executeRegularArbitrage(buyQuote, sellQuote, amountIn, expectedProfit);
+        return;
+      }
       
-      this.emit('log', `⚠️ Flash swaps require callback contract - falling back to regular arb`);
-      await this.executeRegularArbitrage(buyQuote, sellQuote, amountIn, expectedProfit);
+      // Get the flash pool (use the buy DEX pool as flash source)
+      const flashPool = buyQuote.pool;
+      const tokenIn = buyQuote.path[0];
+      const tokenOut = buyQuote.path[buyQuote.path.length - 1];
+      
+      // Get fee tiers (use feeTier from quote, fallback to pair fee)
+      const buyFee = buyQuote.feeTier || buyQuote.pairFee || 3000;
+      const sellFee = sellQuote.feeTier || sellQuote.pairFee || 3000;
+      
+      this.emit('log', `📋 Flash Arbitrage Parameters:`);
+      this.emit('log', `   Flash Pool: ${flashPool}`);
+      this.emit('log', `   Buy DEX: ${buyQuote.dex}`);
+      this.emit('log', `   Sell DEX: ${sellQuote.dex}`);
+      this.emit('log', `   Token In: ${tokenIn}`);
+      this.emit('log', `   Token Out: ${tokenOut}`);
+      this.emit('log', `   Amount: ${ethers.utils.formatEther(amountIn)} MATIC`);
+      this.emit('log', `   Expected Profit: ${expectedProfit.toFixed(6)} MATIC`);
+      
+      // Create contract instance
+      const flashContract = new ethers.Contract(
+        this.flashArbitrageContract,
+        this.flashArbitrageAbi,
+        this.wallet
+      );
+      
+      // Check ownership
+      const owner = await flashContract.owner();
+      if (owner.toLowerCase() !== this.wallet.address.toLowerCase()) {
+        throw new Error(`Contract owner mismatch. Owner: ${owner}, Wallet: ${this.wallet.address}`);
+      }
+      
+      // Get gas price
+      const feeData = await this.provider.getFeeData();
+      const minPriorityFee = ethers.utils.parseUnits('30', 'gwei');
+      const maxPriorityFee = feeData.maxPriorityFeePerGas.gt(minPriorityFee) ? feeData.maxPriorityFeePerGas : minPriorityFee;
+      
+      // Execute flash arbitrage
+      this.emit('log', `📤 Sending flash arbitrage transaction...`);
+      const tx = await flashContract.executeArbitrage(
+        flashPool,
+        buyQuote.router,
+        sellQuote.router,
+        tokenIn,
+        tokenOut,
+        amountIn,
+        buyFee,
+        sellFee,
+        {
+          gasLimit: 800000,
+          maxFeePerGas: feeData.maxFeePerGas.add(maxPriorityFee),
+          maxPriorityFeePerGas: maxPriorityFee
+        }
+      );
+      
+      this.emit('log', `⏳ Waiting for confirmation... Tx: ${tx.hash}`);
+      const receipt = await tx.wait();
+      
+      if (receipt.status === 1) {
+        this.successfulTrades++;
+        const gasCost = receipt.gasUsed.mul(receipt.effectiveGasPrice);
+        const gasCostMatic = parseFloat(ethers.utils.formatEther(gasCost));
+        const actualProfit = expectedProfit - gasCostMatic;
+        
+        this.netProfit += actualProfit;
+        this.gasSpent += gasCostMatic;
+        
+        this.emit('log', `✅ Flash arbitrage successful!`);
+        this.emit('log', `   Gas used: ${receipt.gasUsed.toString()}`);
+        this.emit('log', `   Gas cost: ${gasCostMatic.toFixed(6)} MATIC`);
+        this.emit('log', `   Net profit: ${actualProfit.toFixed(6)} MATIC`);
+        
+        this.stats.addLog(`✅ Flash arbitrage: +${actualProfit.toFixed(6)} MATIC`);
+        this.stats.incrementCounter('successful');
+        
+        const trade = {
+          timestamp: Date.now(),
+          type: 'flash',
+          amountIn: ethers.utils.formatEther(amountIn),
+          expectedProfit,
+          actualProfit,
+          gasCost: gasCostMatic,
+          txHash: tx.hash,
+          success: true
+        };
+        this.trades.push(trade);
+        
+      } else {
+        throw new Error('Transaction failed');
+      }
       
     } catch (error) {
       this.failedTrades++;
       this.lastError = error.message;
       this.emit('log', `❌ Flash swap failed: ${error.message}`);
+      this.stats.addLog(`❌ Flash arbitrage failed: ${error.message}`, 'error');
+      this.stats.incrementCounter('failed');
     }
   }
   
@@ -296,7 +435,7 @@ class ArbitrageBot extends EventEmitter {
       
       const trade = {
         timestamp: Date.now(),
-        amountIn: ethers.formatEther(amountIn),
+        amountIn: ethers.utils.formatEther(amountIn),
         expectedProfit,
         buyDex: buyQuote.dex,
         sellDex: sellQuote.dex,
@@ -402,11 +541,11 @@ class ArbitrageBot extends EventEmitter {
       
       // Calculate actual results
       const finalBalance = await this.getCachedBalance();
-      const actualProfit = parseFloat(ethers.formatEther(finalBalance - initialBalance));
+      const actualProfit = parseFloat(ethers.utils.formatEther(finalBalance - initialBalance));
       
       const buyGas = buyReceipt.gasUsed * (buyReceipt.gasPrice || 0n);
       const sellGas = sellReceipt.gasUsed * (sellReceipt.gasPrice || 0n);
-      const totalGas = parseFloat(ethers.formatEther(buyGas + sellGas));
+      const totalGas = parseFloat(ethers.utils.formatEther(buyGas + sellGas));
       
       this.gasSpent += totalGas;
       
@@ -443,6 +582,36 @@ class ArbitrageBot extends EventEmitter {
     this.successRate = this.totalTrades > 0 ? (this.successfulTrades / this.totalTrades * 100) : 0;
   }
   
+  startDynamicScanning() {
+    // Clear existing interval if any
+    if (this.scanInterval) {
+      clearInterval(this.scanInterval);
+    }
+    
+    // Set up dynamic interval that adjusts based on volatility
+    const scan = async () => {
+      await this.scanForArbitrage();
+      
+      // Check volatility and adjust interval
+      const isHighVol = this.volatilityMonitor.checkVolatility();
+      const newInterval = this.volatilityMonitor.getScanInterval();
+      
+      // Restart interval if volatility changed
+      if (this.currentScanInterval !== newInterval) {
+        this.currentScanInterval = newInterval;
+        clearInterval(this.scanInterval);
+        this.scanInterval = setInterval(scan, newInterval);
+        
+        const mode = isHighVol ? 'HIGH VOLATILITY' : 'NORMAL';
+        this.emit('log', `📊 Scan interval adjusted: ${newInterval/1000}s (${mode})`);
+        this.stats.addLog(`📊 Scan mode: ${mode} (${newInterval/1000}s)`);
+      }
+    };
+    
+    this.currentScanInterval = this.volatilityMonitor.getScanInterval();
+    this.scanInterval = setInterval(scan, this.currentScanInterval);
+  }
+  
   async start() {
     if (this.isRunning) {
       this.emit('log', 'ArbitrageBot already running');
@@ -451,6 +620,12 @@ class ArbitrageBot extends EventEmitter {
     
     this.isRunning = true;
     this.emit('log', '🚀 Starting ArbitrageBot...');
+    this.emit('log', `⚡ Flash loans: ${this.useFlashSwaps ? 'ENABLED' : 'DISABLED'}`);
+    if (this.useFlashSwaps && this.flashArbitrageContract) {
+      this.emit('log', `📋 Flash contract: ${this.flashArbitrageContract}`);
+    }
+    this.stats.setStatus('running');
+    this.stats.addLog('🚀 ArbitrageBot started');
     
     try {
       if (!this.wallet) {
@@ -458,14 +633,19 @@ class ArbitrageBot extends EventEmitter {
       }
       
       const balance = await this.getCachedBalance();
-      this.emit('log', `💰 Wallet balance: ${ethers.formatEther(balance)} MATIC`);
+      this.emit('log', `💰 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
+      this.stats.addLog(`💰 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
       
-      if (balance < this.gasReserve) {
-        throw new Error(`Insufficient balance. Need at least ${ethers.formatEther(this.gasReserve)} MATIC`);
+      if (balance.lt(this.gasReserve)) {
+        throw new Error(`Insufficient balance. Need at least ${ethers.utils.formatEther(this.gasReserve)} MATIC`);
       }
       
-      // Scan every 45 seconds (conservative to avoid rate limits)
-      this.scanInterval = setInterval(() => this.scanForArbitrage(), 45000);
+      // Dynamic scanning based on volatility
+      this.emit('log', `📊 Volatility monitoring: ENABLED`);
+      this.emit('log', `   Normal: 45s interval | High volatility: 15s interval`);
+      
+      // Start with normal interval
+      this.startDynamicScanning();
       this.scanForArbitrage(); // Initial scan
       
       this.emit('update', this.getStatus());
@@ -473,6 +653,8 @@ class ArbitrageBot extends EventEmitter {
     } catch (error) {
       this.lastError = error.message;
       this.emit('log', `❌ Failed to start: ${error.message}`);
+      this.stats.setStatus('error');
+      this.stats.addLog(`❌ Failed to start: ${error.message}`, 'error');
       this.isRunning = false;
       throw error;
     }
@@ -485,6 +667,8 @@ class ArbitrageBot extends EventEmitter {
     }
     
     this.isRunning = false;
+    this.stats.setStatus('stopped');
+    this.stats.addLog('🛑 ArbitrageBot stopped');
     
     if (this.scanInterval) {
       clearInterval(this.scanInterval);

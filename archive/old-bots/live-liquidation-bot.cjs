@@ -5,8 +5,6 @@ const axios = require('axios');
 const { createProvider } = require('./utils/provider');
 require('dotenv').config();
 
-const DRY_RUN = process.env.DRY_RUN === 'true';
-
 const config = {
   privateKey: process.env.PRIVATE_KEY,
   contracts: {
@@ -122,13 +120,13 @@ class LiquidationBot extends EventEmitter {
     this.running = true;
     this.emit('log', 'Starting LiquidationBot with real Aave queries...');
     try {
-      if (!this.wallet && !DRY_RUN) {
-        throw new Error('Wallet required for live liquidations. Set DRY_RUN=true.');
+      if (!this.wallet) {
+        throw new Error('Wallet required for live liquidations.');
       }
       const balance = await this.provider.getBalance(this.wallet.address);
-      this.emit('log', `Wallet: ${this.wallet.address}, Balance: ${ethers.formatEther(balance)} MATIC`);
-      if (parseFloat(ethers.formatEther(balance)) < 0.1 && !DRY_RUN) {
-        throw new Error('Insufficient balance for liquidations');
+      this.emit('log', `Wallet: ${this.wallet.address}, Balance: ${ethers.utils.formatEther(balance)} MATIC`);
+      if (parseFloat(ethers.utils.formatEther(balance)) < 0.1) {
+        this.emit('log', '⚠️ Low balance warning: Less than 0.1 MATIC');
       }
       setInterval(() => {
         if (this.running) this.scanForTargets();
@@ -165,10 +163,10 @@ class LiquidationBot extends EventEmitter {
     try {
       const userData = await this.aavePool.getUserAccountData(borrower);
       const [, , , liquidationThreshold, , healthFactor] = userData;
-      const hf = parseFloat(ethers.formatUnits(healthFactor, 18));
+      const hf = parseFloat(ethers.utils.formatUnits(healthFactor, 18));
       if (hf < 1.0) {
-        const collateralBase = parseFloat(ethers.formatUnits(userData[0], 18));
-        const potentialProfit = collateralBase * parseFloat(ethers.formatUnits(liquidationThreshold, 18)) * 0.05;
+        const collateralBase = parseFloat(ethers.utils.formatUnits(userData[0], 18));
+        const potentialProfit = collateralBase * parseFloat(ethers.utils.formatUnits(liquidationThreshold, 18)) * 0.05;
         if (potentialProfit > config.minProfitThreshold) {
           const target = {
             borrower,
@@ -191,14 +189,7 @@ class LiquidationBot extends EventEmitter {
 
   async executeLiquidation(target) {
     try {
-      const debtToCover = ethers.parseUnits((target.potentialProfit * 10).toString(), 6); 
-      if (DRY_RUN) {
-        this.successfulTrades++;
-        this.netProfit += target.potentialProfit;
-        this.emit('log', `DRY_RUN: Would liquidate ${target.borrower} for $${target.potentialProfit.toFixed(2)} profit`);
-        this.emit('liquidation', { borrower: target.borrower, profit: target.potentialProfit, dryRun: true });
-        return;
-      }
+      const debtToCover = ethers.utils.parseUnits((target.potentialProfit * 10).toString(), 6); 
       const gasEstimate = await this.liquidationContract.liquidationCall.estimateGas(
         target.collateralAsset,
         target.debtAsset,
@@ -208,7 +199,7 @@ class LiquidationBot extends EventEmitter {
       );
       const feeData = await this.provider.getFeeData();
       if (parseInt(feeData.gasPrice || 0) > 100 * 1e9) {
-        this.emit('log', `Skipping: Gas too high (${ethers.formatUnits(feeData.gasPrice || 0, 'gwei')} gwei)`);
+        this.emit('log', `Skipping: Gas too high (${ethers.utils.formatUnits(feeData.gasPrice || 0, 'gwei')} gwei)`);
         return;
       }
       const tx = await this.liquidationContract.liquidationCall(

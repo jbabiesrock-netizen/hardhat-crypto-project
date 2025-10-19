@@ -10,8 +10,6 @@ const {
 } = require('./utils/uniswap-flash-helper');
 require('dotenv').config();
 
-const DRY_RUN = process.env.DRY_RUN === 'true';
-
 const config = {
   privateKey: process.env.PRIVATE_KEY,
   contracts: {
@@ -137,13 +135,13 @@ class LiquidationBot extends EventEmitter {
     this.running = true;
     this.emit('log', 'Starting LiquidationBot with real Aave queries...');
     try {
-      if (!this.wallet && !DRY_RUN) {
-        throw new Error('Wallet required for live liquidations. Set DRY_RUN=true.');
+      if (!this.wallet) {
+        throw new Error('Wallet required for live liquidations.');
       }
       const balance = await this.provider.getBalance(this.wallet.address);
       this.emit('log', `Wallet: ${this.wallet.address}, Balance: ${ethers.formatEther(balance)} MATIC`);
-      if (parseFloat(ethers.formatEther(balance)) < 0.1 && !DRY_RUN) {
-        throw new Error('Insufficient balance for liquidations');
+      if (parseFloat(ethers.formatEther(balance)) < 0.1) {
+        this.emit('log', '⚠️ Low balance warning: Less than 0.1 MATIC');
       }
       setInterval(() => {
         if (this.running) this.scanForTargets();
@@ -210,15 +208,6 @@ class LiquidationBot extends EventEmitter {
       
       // Determine if Uniswap flash swap should be used
       const useFlashSwap = this.useFlashSwaps && debtToCover >= this.flashSwapMinSize;
-      
-      if (DRY_RUN) {
-        this.successfulTrades++;
-        this.netProfit += target.potentialProfit;
-        const method = useFlashSwap ? 'flash swap' : 'direct';
-        this.emit('log', `DRY_RUN: Would liquidate ${target.borrower} via ${method} for $${target.potentialProfit.toFixed(2)} profit`);
-        this.emit('liquidation', { borrower: target.borrower, profit: target.potentialProfit, dryRun: true, method });
-        return;
-      }
       
       if (useFlashSwap) {
         await this.executeFlashSwapLiquidation(target, debtToCover);

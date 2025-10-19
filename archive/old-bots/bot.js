@@ -5,8 +5,10 @@ require('dotenv').config(); // For environment variables
 const CONFIG = {
   providerUrl: process.env.WSS_PROVIDER_URL || 'wss://polygon-mainnet.g.alchemy.com/v2/YOUR_API_KEY',
   walletPrivateKey: process.env.PRIVATE_KEY,
-  walletAddress: '0xf0Fd2F7AeE08D91A5E20d5bB767Db2a6c75433eF',
-  flashLoanContract: '0xae4F526BD130858fB5A5F96da0A89f69cC561A44',
+  walletAddress: process.env.WALLET_ADDRESS || '0x20ED52f85083b61413C1CbE8337e0AEFDAF4d05c',
+  flashLoanContract: process.env.FLASH_LOAN_CONTRACT,
+  flashArbitrageContract: process.env.FLASH_ARBITRAGE_CONTRACT_ADDRESS,
+  arbitrageContract: process.env.ARBITRAGE_CONTRACT_ADDRESS,
   minProfitMev: 0.005, // Lowered from 0.01 MATIC
   minApyYield: 10, // Lowered from 15%
 };

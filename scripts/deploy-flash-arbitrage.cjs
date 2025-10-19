@@ -13,15 +13,15 @@ async function main() {
   console.log("📝 Deploying with account:", deployer.address);
   
   const balance = await hre.ethers.provider.getBalance(deployer.address);
-  console.log("💰 Account balance:", hre.ethers.formatEther(balance), "MATIC\n");
+  console.log("💰 Account balance:", hre.ethers.utils.formatEther(balance), "MATIC\n");
 
   // Deploy contract
   console.log("📦 Deploying UniswapFlashArbitrage...");
   const UniswapFlashArbitrage = await hre.ethers.getContractFactory("UniswapFlashArbitrage");
   const flashArbitrage = await UniswapFlashArbitrage.deploy(UNISWAP_ROUTER);
 
-  await flashArbitrage.waitForDeployment();
-  const address = await flashArbitrage.getAddress();
+  await flashArbitrage.deployed();
+  const address = flashArbitrage.address;
 
   console.log("✅ UniswapFlashArbitrage deployed to:", address);
   console.log("   Uniswap Router:", UNISWAP_ROUTER);
