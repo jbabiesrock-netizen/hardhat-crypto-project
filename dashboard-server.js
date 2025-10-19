@@ -237,6 +237,54 @@ app.get('/api/bot-logs/:bot', (req, res) => {
   }
 });
 
+// PM2 Control Endpoints
+app.post('/api/bot/:action/:name', (req, res) => {
+  try {
+    const { action, name } = req.params;
+    const validActions = ['start', 'stop', 'restart'];
+    const validBots = ['jit', 'arbitrage', 'yield', 'flash-liquidation'];
+    
+    if (!validActions.includes(action)) {
+      return res.status(400).json({ error: 'Invalid action' });
+    }
+    
+    if (!validBots.includes(name)) {
+      return res.status(400).json({ error: 'Invalid bot name' });
+    }
+    
+    let command;
+    if (action === 'start') {
+      const runFiles = {
+        'jit': 'run-jit.js',
+        'arbitrage': 'run-arbitrage.js',
+        'yield': 'run-yield.js',
+        'flash-liquidation': 'run-flash-liquidation.js'
+      };
+      command = `pm2 start ${runFiles[name]} --name ${name}`;
+    } else {
+      command = `pm2 ${action} ${name}`;
+    }
+    
+    console.log(`Executing: ${command}`);
+    const output = execSync(command, { encoding: 'utf8', timeout: 10000 });
+    
+    // Save PM2 state
+    execSync('pm2 save', { encoding: 'utf8' });
+    
+    res.json({ 
+      success: true, 
+      message: `Bot ${name} ${action}ed successfully`,
+      output: output
+    });
+  } catch (error) {
+    console.error('Bot control error:', error.message);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message 
+    });
+  }
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ 

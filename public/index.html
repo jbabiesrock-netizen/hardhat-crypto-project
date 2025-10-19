@@ -938,6 +938,38 @@ function updateLogs(botName) {
   }
 }
 
+// Load logs from API
+async function loadBotLogs(botName) {
+  try {
+    const response = await fetch(`/api/logs/${botName}?lines=20`);
+    const data = await response.json();
+    
+    if (data.logs && data.logs.length > 0) {
+      data.logs.forEach(log => {
+        addLog(botName, log);
+      });
+    }
+  } catch (error) {
+    console.error(`Failed to load logs for ${botName}:`, error);
+  }
+}
+
+// Load logs for all bots on startup
+function loadAllLogs() {
+  Object.keys(elements).forEach(bot => {
+    loadBotLogs(bot);
+  });
+}
+
+// Refresh logs periodically
+setInterval(() => {
+  Object.keys(elements).forEach(bot => {
+    if (elements[bot].status?.textContent === 'RUNNING') {
+      loadBotLogs(bot);
+    }
+  });
+}, 10000); // Refresh every 10 seconds
+
 async function updateAggregatedStats() {
   try {
     const response = await fetch('/api/stats');
@@ -1197,23 +1229,94 @@ function updateBotStatus(bot, data) {
 }
 
 function setupBotButtons(bot, el) {
-  el.startBtn.onclick = () => {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ bot, command: 'start' }));
-      addLog(bot, `Starting ${bot} bot...`);
+  if (!el.startBtn || !el.stopBtn) return;
+  
+  el.startBtn.onclick = async () => {
+    try {
+      addLog(bot, `🚀 Starting ${bot} bot...`);
+      el.startBtn.disabled = true;
+      
+      const response = await fetch(`/api/bot/start/${bot}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        addLog(bot, `✅ ${bot} bot started successfully`);
+        el.startBtn.disabled = true;
+        el.stopBtn.disabled = false;
+        if (el.status) {
+          el.status.textContent = 'RUNNING';
+          el.status.className = 'RUNNING';
+        }
+      } else {
+        addLog(bot, `❌ Failed to start: ${result.error}`);
+        el.startBtn.disabled = false;
+      }
+    } catch (error) {
+      addLog(bot, `❌ Error: ${error.message}`);
+      el.startBtn.disabled = false;
     }
   };
   
-  el.stopBtn.onclick = () => {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ bot, command: 'stop' }));
-      addLog(bot, `Stopping ${bot} bot...`);
+  el.stopBtn.onclick = async () => {
+    try {
+      addLog(bot, `🛑 Stopping ${bot} bot...`);
+      el.stopBtn.disabled = true;
+      
+      const response = await fetch(`/api/bot/stop/${bot}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        addLog(bot, `✅ ${bot} bot stopped successfully`);
+        el.startBtn.disabled = false;
+        el.stopBtn.disabled = true;
+        if (el.status) {
+          el.status.textContent = 'STOPPED';
+          el.status.className = 'STOPPED';
+        }
+      } else {
+        addLog(bot, `❌ Failed to stop: ${result.error}`);
+        el.stopBtn.disabled = false;
+      }
+    } catch (error) {
+      addLog(bot, `❌ Error: ${error.message}`);
+      el.stopBtn.disabled = false;
     }
   };
   
-  el.downloadBtn.onclick = () => {
-    window.location.href = `/api/download-log/${bot}`;
-  };
+  if (el.downloadBtn) {
+    el.downloadBtn.onclick = async () => {
+      try {
+        const response = await fetch(`/api/logs/${bot}?lines=500`);
+        const data = await response.json();
+        
+        if (data.logs && data.logs.length > 0) {
+          const logText = data.logs.join('\n');
+          const blob = new Blob([logText], { type: 'text/plain' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${bot}-logs-${new Date().toISOString().split('T')[0]}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          addLog(bot, `📥 Logs downloaded`);
+        } else {
+          addLog(bot, `⚠️ No logs available`);
+        }
+      } catch (error) {
+        addLog(bot, `❌ Download failed: ${error.message}`);
+      }
+    };
+  }
 }
 
 // Setup all bot buttons
@@ -1226,6 +1329,7 @@ connectWebSocket();
 updateAggregatedStats(); // Initial load
 setInterval(updateAggregatedStats, 30000); // Update every 30 seconds
 updateUptime();
+loadAllLogs(); // Load initial logs
 
 // Add startup logs
 setTimeout(() => {
