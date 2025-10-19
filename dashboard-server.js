@@ -195,8 +195,23 @@ app.get('/api/logs/:bot', (req, res) => {
     const { bot } = req.params;
     const lines = parseInt(req.query.lines) || 50;
     
+    // Map dashboard bot names to PM2 process names
+    const botNameMap = {
+      'jit': 'jit',
+      'arbitrage': 'arbitrage',
+      'yield': 'yield',
+      'flash-liquidation': 'flash-liquidation',
+      'liquidation': 'flash-liquidation',
+      'flashLiquidation': 'flash-liquidation',
+      'flashLoan': 'flash-liquidation',
+      'mev': 'jit',
+      'poly': 'arbitrage'
+    };
+    
+    const pm2Name = botNameMap[bot] || bot;
+    
     // Get logs from PM2
-    const logs = execSync(`pm2 logs ${bot} --lines ${lines} --nostream --raw`, { 
+    const logs = execSync(`pm2 logs ${pm2Name} --lines ${lines} --nostream --raw`, { 
       encoding: 'utf8',
       timeout: 5000 
     });
@@ -209,7 +224,7 @@ app.get('/api/logs/:bot', (req, res) => {
     res.json({ logs: logLines });
   } catch (error) {
     console.error('Log error:', error.message);
-    res.json({ logs: [`No logs available for ${req.params.bot}`] });
+    res.json({ logs: [`No logs available for ${bot}`] });
   }
 });
 
@@ -242,27 +257,34 @@ app.post('/api/bot/:action/:name', (req, res) => {
   try {
     const { action, name } = req.params;
     const validActions = ['start', 'stop', 'restart'];
-    const validBots = ['jit', 'arbitrage', 'yield', 'flash-liquidation'];
     
     if (!validActions.includes(action)) {
       return res.status(400).json({ error: 'Invalid action' });
     }
     
-    if (!validBots.includes(name)) {
-      return res.status(400).json({ error: 'Invalid bot name' });
+    // Map dashboard bot names to PM2 process names
+    const botNameMap = {
+      'jit': { pm2Name: 'jit', runFile: 'run-jit.js' },
+      'arbitrage': { pm2Name: 'arbitrage', runFile: 'run-arbitrage.js' },
+      'yield': { pm2Name: 'yield', runFile: 'run-yield.js' },
+      'flash-liquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
+      'liquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
+      'flashLiquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
+      'flashLoan': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
+      'mev': { pm2Name: 'jit', runFile: 'run-jit.js' }, // MEV uses JIT bot
+      'poly': { pm2Name: 'arbitrage', runFile: 'run-arbitrage.js' } // Poly uses arbitrage
+    };
+    
+    const botConfig = botNameMap[name];
+    if (!botConfig) {
+      return res.status(400).json({ error: `Unknown bot: ${name}` });
     }
     
     let command;
     if (action === 'start') {
-      const runFiles = {
-        'jit': 'run-jit.js',
-        'arbitrage': 'run-arbitrage.js',
-        'yield': 'run-yield.js',
-        'flash-liquidation': 'run-flash-liquidation.js'
-      };
-      command = `pm2 start ${runFiles[name]} --name ${name}`;
+      command = `pm2 start ${botConfig.runFile} --name ${botConfig.pm2Name}`;
     } else {
-      command = `pm2 ${action} ${name}`;
+      command = `pm2 ${action} ${botConfig.pm2Name}`;
     }
     
     console.log(`Executing: ${command}`);
