@@ -668,6 +668,72 @@
     <div class="logs" id="yieldLogs">Waiting for bot to start...</div>
   </div>
 
+  <!-- ARBITRUM BOTS -->
+  <div style="margin: 40px 0; padding: 20px; background: rgba(0, 100, 255, 0.1); border: 2px solid #0064ff; border-radius: 15px;">
+    <h2 style="color: #0064ff; text-align: center; margin-bottom: 20px;">🔵 ARBITRUM NETWORK</h2>
+    
+    <!-- Arbitrum Arbitrage Bot -->
+    <div class="bot-container" id="arbitrageArbitrumBotContainer">
+      <div class="bot-header">💱 Arbitrage Bot (Arbitrum)</div>
+      <div class="status">Status: <span id="arbArbStatus" class="STOPPED">STOPPED</span></div>
+      <div class="control-buttons">
+        <button id="arbArbStartBtn">START</button>
+        <button id="arbArbStopBtn" class="btn-stop" disabled>STOP</button>
+      </div>
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-label">Opportunities</div>
+          <div class="info-value" id="arbArbOpps">0</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">Total Trades</div>
+          <div class="info-value" id="arbArbTrades">0</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">Successful</div>
+          <div class="info-value" id="arbArbSuccess">0</div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">Net Profit</div>
+          <div class="info-value" id="arbArbProfit">$0.00</div>
+        </div>
+      </div>
+      <div class="logs" id="arbArbLogs">Waiting for bot to start...</div>
+    </div>
+
+    <!-- Arbitrum Liquidation Bot -->
+    <div class="bot-container ethical" id="liquidationArbitrumBotContainer">
+      <div class="bot-header ethical">
+        ⚡ Flash Liquidation Bot (Arbitrum)
+        <span class="ethical-badge">✅ ZERO CAPITAL</span>
+      </div>
+      <div class="status">Status: <span id="liqArbStatus" class="STOPPED">STOPPED</span></div>
+      <div class="control-buttons">
+        <button id="liqArbStartBtn" class="ethical">START</button>
+        <button id="liqArbStopBtn" class="btn-stop" disabled>STOP</button>
+      </div>
+      <div class="info-grid">
+        <div class="info-card ethical">
+          <div class="info-label ethical">Total Scans</div>
+          <div class="info-value ethical" id="liqArbScans">0</div>
+        </div>
+        <div class="info-card ethical">
+          <div class="info-label ethical">Targets Found</div>
+          <div class="info-value ethical" id="liqArbTargets">0</div>
+        </div>
+        <div class="info-card ethical">
+          <div class="info-label ethical">Liquidations</div>
+          <div class="info-value ethical" id="liqArbTotal">0</div>
+        </div>
+        <div class="info-card ethical">
+          <div class="info-label ethical">Net Profit</div>
+          <div class="info-value ethical" id="liqArbProfit">$0.00</div>
+        </div>
+      </div>
+      <div class="logs ethical" id="liqArbLogs">Waiting for bot to start...</div>
+    </div>
+  </div>
+
   <!-- Contract Info -->
   <div class="bot-container">
     <div class="bot-header">📋 Contract Addresses</div>
@@ -804,6 +870,26 @@ const elements = {
     profit: document.getElementById('flashLiqProfit'),
     successRate: document.getElementById('flashLiqSuccessRate'),
     logs: document.getElementById('flashLiqLogs')
+  },
+  'arbitrage-arbitrum': {
+    status: document.getElementById('arbArbStatus'),
+    startBtn: document.getElementById('arbArbStartBtn'),
+    stopBtn: document.getElementById('arbArbStopBtn'),
+    opps: document.getElementById('arbArbOpps'),
+    trades: document.getElementById('arbArbTrades'),
+    success: document.getElementById('arbArbSuccess'),
+    profit: document.getElementById('arbArbProfit'),
+    logs: document.getElementById('arbArbLogs')
+  },
+  'liquidation-arbitrum': {
+    status: document.getElementById('liqArbStatus'),
+    startBtn: document.getElementById('liqArbStartBtn'),
+    stopBtn: document.getElementById('liqArbStopBtn'),
+    scans: document.getElementById('liqArbScans'),
+    targets: document.getElementById('liqArbTargets'),
+    totalLiq: document.getElementById('liqArbTotal'),
+    profit: document.getElementById('liqArbProfit'),
+    logs: document.getElementById('liqArbLogs')
   }
 };
 
@@ -1083,6 +1169,28 @@ function updateBotStatus(bot, data) {
         const success = data.successfulLiquidations || 0;
         const rate = total > 0 ? ((success / total) * 100).toFixed(1) : 0;
         el.successRate.textContent = `${rate}%`;
+      }
+      break;
+      
+    case 'arbitrage-arbitrum':
+      if (el.opps) el.opps.textContent = data.opportunities || 0;
+      if (el.trades) el.trades.textContent = data.trades || 0;
+      if (el.success) el.success.textContent = data.successful || 0;
+      if (el.profit) {
+        const profit = parseFloat(data.netProfit) || 0;
+        el.profit.textContent = `$${profit.toFixed(2)}`;
+        el.profit.className = `info-value ${profit >= 0 ? 'positive' : 'negative'}`;
+      }
+      break;
+      
+    case 'liquidation-arbitrum':
+      if (el.scans) el.scans.textContent = data.totalScans || 0;
+      if (el.targets) el.targets.textContent = data.targetsFound || 0;
+      if (el.totalLiq) el.totalLiq.textContent = data.liquidations || 0;
+      if (el.profit) {
+        const profit = parseFloat(data.netProfit) || 0;
+        el.profit.textContent = `$${profit.toFixed(2)}`;
+        el.profit.className = `info-value ethical ${profit >= 0 ? 'positive' : 'negative'}`;
       }
       break;
   }

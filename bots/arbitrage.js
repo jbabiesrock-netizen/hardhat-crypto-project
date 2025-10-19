@@ -10,6 +10,9 @@ require('dotenv').config();
 class ArbitrageBot extends EventEmitter {
   constructor(config = {}) {
     super();
+    // Network configuration
+    this.network = config.network || 'polygon';
+    
     // HTTP ONLY - no websockets
     this.provider = new ethers.providers.JsonRpcProvider(
       config.rpcUrl || process.env.POLYGON_RPC_URL || 'https://polygon-mainnet.infura.io/v3/YOUR_KEY'
@@ -21,9 +24,9 @@ class ArbitrageBot extends EventEmitter {
     
     // OPTIMIZED thresholds for more opportunities
     this.minProfitThreshold = config.minProfitThreshold || ethers.utils.parseEther('0.003'); // 0.003 MATIC min
-    this.minProfitPercent = 1.5; // 1.5% minimum profit (lowered for more opportunities)
+    this.minProfitPercent = config.minProfitPercent || 1.5; // 1.5% minimum profit (lowered for more opportunities)
     this.gasReserve = ethers.utils.parseEther('0.1'); // Reserve 0.1 MATIC for gas
-    this.maxTradeSize = ethers.utils.parseEther('0.5'); // Max 0.5 MATIC per trade
+    this.maxTradeSize = ethers.utils.parseEther(config.tradeAmount || '0.5'); // Max 0.5 MATIC per trade
     
     this.isRunning = false;
     this.lastError = null;
@@ -31,8 +34,9 @@ class ArbitrageBot extends EventEmitter {
     this.totalTrades = 0;
     this.successfulTrades = 0;
     
-    // Stats manager for dashboard communication
-    this.stats = new StatsManager('arbitrage');
+    // Stats manager for dashboard communication (use network-specific name if not polygon)
+    const statsName = this.network === 'polygon' ? 'arbitrage' : `arbitrage-${this.network}`;
+    this.stats = new StatsManager(statsName);
     this.failedTrades = 0;
     this.netProfit = 0;
     this.gasSpent = 0;

@@ -13,6 +13,9 @@ class FlashLiquidationBot extends EventEmitter {
   constructor(config = {}) {
     super();
     
+    // Network configuration
+    this.network = config.network || 'polygon';
+    
     this.provider = new ethers.providers.JsonRpcProvider(
       config.rpcUrl || process.env.POLYGON_RPC_URL
     );
@@ -21,19 +24,19 @@ class FlashLiquidationBot extends EventEmitter {
       ? new ethers.Wallet(config.privateKey, this.provider)
       : new ethers.Wallet(process.env.PRIVATE_KEY, this.provider);
     
-    // Aave V3 Pool on Polygon
-    this.aavePool = '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
+    // Aave V3 Pool (configurable per network)
+    this.aavePool = config.aavePool || '0x794a61358D6845594F94dc1DB02A252b5b4814aD';
     
     // Flash Liquidator Contract
-    this.flashLiquidatorAddress = process.env.FLASH_LIQUIDATOR_CONTRACT_ADDRESS;
+    this.flashLiquidatorAddress = config.flashLiquidator || process.env.FLASH_LIQUIDATOR_CONTRACT_ADDRESS;
     
     // Uniswap V3 Router for swaps
     this.uniswapRouter = '0xE592427A0AEce92De3Edee1F18E0157C05861564';
     
     // Configuration
-    this.minProfitThreshold = ethers.utils.parseEther('0.01'); // 0.01 MATIC minimum profit
-    this.healthFactorThreshold = ethers.utils.parseEther('1.0'); // < 1.0 = liquidatable
-    this.scanInterval = 60000; // 60 seconds
+    this.minProfitThreshold = ethers.utils.parseEther(String(config.minProfit || 0.01)); // Configurable minimum profit
+    this.healthFactorThreshold = ethers.utils.parseEther(String(config.healthFactorThreshold || 1.0)); // < 1.0 = liquidatable
+    this.scanInterval = config.scanInterval || 60000; // 60 seconds
     
     // Stats
     this.isRunning = false;
@@ -46,11 +49,16 @@ class FlashLiquidationBot extends EventEmitter {
     this.totalGasSpent = 0;
     this.lastError = null;
     
-    // Stats manager for dashboard
-    this.stats = new StatsManager('liquidation');
+    // Stats manager for dashboard (use network-specific name if not polygon)
+    const statsName = this.network === 'polygon' ? 'liquidation' : `liquidation-${this.network}`;
+    this.stats = new StatsManager(statsName);
     
-    // Aave subgraph for finding borrowers
-    this.subgraphUrl = 'https://api.thegraph.com/subgraphs/name/aave/protocol-v3-polygon';
+    // Aave subgraph for finding borrowers (configurable per network)
+    const subgraphUrls = {
+      polygon: 'https://api.thegraph.com/subgraphs/name/aave/protocol-v3-polygon',
+      arbitrum: 'https://api.thegraph.com/subgraphs/name/aave/protocol-v3-arbitrum'
+    };
+    this.subgraphUrl = config.subgraphUrl || subgraphUrls[this.network] || subgraphUrls.polygon;
     
     // Common tokens on Polygon
     this.tokens = {

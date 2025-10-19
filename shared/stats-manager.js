@@ -107,6 +107,29 @@ class StatsManager {
           totalProfit: 0,
           lastCheck: null,
           logs: []
+        },
+        'arbitrage-arbitrum': {
+          status: 'stopped',
+          network: 'Arbitrum',
+          opportunities: 0,
+          trades: 0,
+          successful: 0,
+          failed: 0,
+          netProfit: 0,
+          gasSpent: 0,
+          lastScan: null,
+          lastTrade: null,
+          logs: []
+        },
+        'liquidation-arbitrum': {
+          status: 'stopped',
+          network: 'Arbitrum',
+          totalScans: 0,
+          targetsFound: 0,
+          liquidations: 0,
+          netProfit: 0,
+          lastProfit: 0,
+          logs: []
         }
       },
       aggregated: {
