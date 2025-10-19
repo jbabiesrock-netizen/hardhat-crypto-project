@@ -1,0 +1,48 @@
+# Gitpod configuration for auto-starting bots
+
+tasks:
+  - name: Start Bots
+    init: |
+      # Install dependencies if needed
+      npm install
+    command: |
+      # Wait for environment to be ready
+      sleep 5
+      
+      # Restore PM2 processes
+      pm2 resurrect || true
+      
+      # If no processes, start fresh
+      if [ $(pm2 list | grep -c "online") -eq 0 ]; then
+        echo "No bots running, starting fresh..."
+        ./bot-manager.sh start
+      else
+        echo "Bots already running!"
+      fi
+      
+      # Show status
+      ./bot-manager.sh status
+      
+      # Keep terminal open
+      echo ""
+      echo "✅ Bots are running!"
+      echo ""
+      echo "Quick commands:"
+      echo "  ./bot-manager.sh status   - Check status"
+      echo "  ./bot-manager.sh stats    - See profits"
+      echo "  ./bot-manager.sh logs     - Watch activity"
+      echo ""
+      
+      # Keep alive
+      tail -f /dev/null
+
+ports:
+  - port: 3000
+    onOpen: notify
+    visibility: public
+    description: Bot Dashboard
+
+vscode:
+  extensions:
+    - dbaeumer.vscode-eslint
+    - esbenp.prettier-vscode
