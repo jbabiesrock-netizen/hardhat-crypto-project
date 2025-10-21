@@ -5,7 +5,8 @@ console.log('🌾 Starting Yield Farming Bot on Polygon Mainnet...\n');
 
 const bot = new YieldFarmingBot({
   privateKey: process.env.PRIVATE_KEY,
-  rpcUrl: process.env.POLYGON_RPC_URL
+  rpcUrl: process.env.POLYGON_RPC_URL,
+  scanInterval: parseInt(process.env.SCAN_INTERVAL_YIELD) || 300000 // 5 minutes (much slower)
 });
 
 // Log events

@@ -5,7 +5,8 @@ console.log('🚀 Starting Arbitrage Bot on Polygon Mainnet...\n');
 
 const bot = new ArbitrageBot({
   privateKey: process.env.PRIVATE_KEY,
-  rpcUrl: process.env.POLYGON_RPC_URL
+  rpcUrl: process.env.POLYGON_RPC_URL,
+  scanInterval: parseInt(process.env.SCAN_INTERVAL_ARBITRAGE) || 60000 // 60 seconds (slower)
 });
 
 // Log events

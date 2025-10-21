@@ -205,7 +205,11 @@ app.get('/api/logs/:bot', (req, res) => {
       'flashLiquidation': 'flash-liquidation',
       'flashLoan': 'flash-liquidation',
       'mev': 'jit',
-      'poly': 'arbitrage'
+      'poly': 'arbitrage',
+      'arbitrage-arbitrum': 'arbitrage-arbitrum',
+      'flash-liquidation-arbitrum': 'flash-liquidation-arbitrum',
+      'arb-arbitrage': 'arbitrage-arbitrum',
+      'arb-liquidation': 'flash-liquidation-arbitrum'
     };
     
     const pm2Name = botNameMap[bot] || bot;
@@ -271,8 +275,12 @@ app.post('/api/bot/:action/:name', (req, res) => {
       'liquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
       'flashLiquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
       'flashLoan': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
-      'mev': { pm2Name: 'jit', runFile: 'run-jit.js' }, // MEV uses JIT bot
-      'poly': { pm2Name: 'arbitrage', runFile: 'run-arbitrage.js' } // Poly uses arbitrage
+      'mev': { pm2Name: 'jit', runFile: 'run-jit.js' },
+      'poly': { pm2Name: 'arbitrage', runFile: 'run-arbitrage.js' },
+      'arbitrage-arbitrum': { pm2Name: 'arbitrage-arbitrum', runFile: 'run-arbitrage-arbitrum.js' },
+      'flash-liquidation-arbitrum': { pm2Name: 'flash-liquidation-arbitrum', runFile: 'run-flash-liquidation-arbitrum.js' },
+      'arb-arbitrage': { pm2Name: 'arbitrage-arbitrum', runFile: 'run-arbitrage-arbitrum.js' },
+      'arb-liquidation': { pm2Name: 'flash-liquidation-arbitrum', runFile: 'run-flash-liquidation-arbitrum.js' }
     };
     
     const botConfig = botNameMap[name];

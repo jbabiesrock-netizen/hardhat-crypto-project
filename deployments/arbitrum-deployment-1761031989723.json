@@ -1,0 +1,16 @@
+{
+  "network": "arbitrum",
+  "chainId": 42161,
+  "timestamp": "2025-10-21T07:33:09.723Z",
+  "deployer": "0x20ED52f85083b61413C1CbE8337e0AEFDAF4d05c",
+  "contracts": {
+    "UniswapFlashLiquidator": "0x825561DA85BF8c5Aa9408Cb28fBD570b54382F6e",
+    "SimpleArbitrage": "0x601F0Aa19FC4bb6dC53F849b0e3cF0B97116A4F1",
+    "UniswapFlashArbitrage": "0xB61FfD1234adecd852E650fcD495C0d826fB6cAa"
+  },
+  "addresses": {
+    "AAVE_POOL": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+    "UNISWAP_ROUTER": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+    "UNISWAP_FACTORY": "0x1F98431c8aD98523631AE4a59f267346ea31F984"
+  }
+}

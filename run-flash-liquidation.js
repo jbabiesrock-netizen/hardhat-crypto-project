@@ -5,7 +5,8 @@ console.log('🚀 Starting Flash Liquidation Bot on Polygon Mainnet...\n');
 
 const bot = new FlashLiquidationBot({
   privateKey: process.env.PRIVATE_KEY,
-  rpcUrl: process.env.POLYGON_RPC_URL
+  rpcUrl: process.env.POLYGON_RPC_URL,
+  scanInterval: parseInt(process.env.SCAN_INTERVAL_LIQUIDATION) || 120000 // 2 minutes (slower)
 });
 
 // Log events

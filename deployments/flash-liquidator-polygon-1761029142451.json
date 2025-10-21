@@ -1,0 +1,9 @@
+{
+  "UniswapFlashLiquidator": "0x69492f9499418aF8c2Df4Ada680A2dA839A946D8",
+  "Owner": "0x20ED52f85083b61413C1CbE8337e0AEFDAF4d05c",
+  "AavePool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+  "UniswapRouter": "0xE592427A0AEce92De3Edee1F18E0157C05861564",
+  "Network": "polygon",
+  "Timestamp": "2025-10-21T06:45:42.451Z",
+  "DeploymentCost": "~0.5 MATIC"
+}

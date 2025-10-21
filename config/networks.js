@@ -60,8 +60,10 @@ module.exports = {
       decimals: 18
     },
     contracts: {
-      // Flash Liquidation (to be deployed)
-      flashLiquidator: process.env.ARBITRUM_FLASH_LIQUIDATOR || null,
+      // Flash Liquidation
+      flashLiquidator: process.env.ARBITRUM_FLASH_LIQUIDATOR || '0x825561DA85BF8c5Aa9408Cb28fBD570b54382F6e',
+      arbitrageContract: process.env.ARBITRUM_ARBITRAGE_CONTRACT || '0x601F0Aa19FC4bb6dC53F849b0e3cF0B97116A4F1',
+      flashArbitrageContract: process.env.ARBITRUM_FLASH_ARBITRAGE_CONTRACT || '0xB61FfD1234adecd852E650fcD495C0d826fB6cAa',
       aaveV3Pool: '0x794a61358D6845594F94dc1DB02A252b5b4814aD',
       aaveV3Oracle: '0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7',
       

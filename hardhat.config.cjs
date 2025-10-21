@@ -29,6 +29,11 @@ module.exports = {
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
       chainId: 80002
     },
+    arbitrum: {
+      url: process.env.ARBITRUM_RPC_URL || "https://arb1.arbitrum.io/rpc",
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+      chainId: 42161
+    },
     localhost: {
       url: "http://127.0.0.1:8545"
     }
@@ -36,7 +41,8 @@ module.exports = {
   etherscan: {
     apiKey: {
       polygon: "TYGQ3FD29EAKTECXMEH4HSA15T9NST3ZRZ",
-      polygonAmoy: "TYGQ3FD29EAKTECXMEH4HSA15T9NST3ZRZ"
+      polygonAmoy: "TYGQ3FD29EAKTECXMEH4HSA15T9NST3ZRZ",
+      arbitrumOne: process.env.ARBISCAN_API_KEY || "placeholder"
     },
     customChains: [
       {

@@ -11,6 +11,7 @@ const bot = new FlashLiquidationBot({
   aavePool: arbitrumConfig.contracts.aaveV3Pool,
   aaveOracle: arbitrumConfig.contracts.aaveV3Oracle,
   flashLoanProvider: arbitrumConfig.contracts.aaveV3Pool,
+  flashLiquidator: arbitrumConfig.contracts.flashLiquidator, // Use Arbitrum contract
   minProfit: 10, // $10 minimum on Arbitrum
   healthFactorThreshold: 1.0,
   scanInterval: 60000, // 1 minute
