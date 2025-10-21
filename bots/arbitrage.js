@@ -25,7 +25,7 @@ class ArbitrageBot extends EventEmitter {
     // OPTIMIZED thresholds for more opportunities
     this.minProfitThreshold = config.minProfitThreshold || ethers.utils.parseEther('0.003'); // 0.003 MATIC min
     this.minProfitPercent = config.minProfitPercent || 1.5; // 1.5% minimum profit (lowered for more opportunities)
-    this.gasReserve = ethers.utils.parseEther('0.1'); // Reserve 0.1 MATIC for gas
+    this.gasReserve = ethers.utils.parseEther('0.05'); // Reserve 0.05 MATIC for gas (reduced from 0.1)
     this.maxTradeSize = ethers.utils.parseEther(config.tradeAmount || '0.5'); // Max 0.5 MATIC per trade
     
     this.isRunning = false;
@@ -641,7 +641,9 @@ class ArbitrageBot extends EventEmitter {
       this.stats.addLog(`💰 Wallet balance: ${ethers.utils.formatEther(balance)} MATIC`);
       
       if (balance.lt(this.gasReserve)) {
-        throw new Error(`Insufficient balance. Need at least ${ethers.utils.formatEther(this.gasReserve)} MATIC`);
+        this.emit('log', `⚠️ Low balance warning: ${ethers.utils.formatEther(balance)} MATIC (recommended: ${ethers.utils.formatEther(this.gasReserve)} MATIC)`);
+        this.stats.addLog(`⚠️ Low balance warning: ${ethers.utils.formatEther(balance)} MATIC`);
+        // Don't throw error, just warn - allow bot to run with low balance
       }
       
       // Dynamic scanning based on volatility

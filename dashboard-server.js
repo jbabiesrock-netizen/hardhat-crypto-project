@@ -290,7 +290,19 @@ app.post('/api/bot/:action/:name', (req, res) => {
     
     let command;
     if (action === 'start') {
-      command = `pm2 start ${botConfig.runFile} --name ${botConfig.pm2Name}`;
+      // Check if process already exists
+      try {
+        const list = execSync(`pm2 list | grep ${botConfig.pm2Name}`, { encoding: 'utf8' });
+        if (list.includes(botConfig.pm2Name)) {
+          // Process exists, restart it instead
+          command = `pm2 restart ${botConfig.pm2Name}`;
+        } else {
+          command = `pm2 start ${botConfig.runFile} --name ${botConfig.pm2Name}`;
+        }
+      } catch (e) {
+        // Process doesn't exist, start it
+        command = `pm2 start ${botConfig.runFile} --name ${botConfig.pm2Name}`;
+      }
     } else {
       command = `pm2 ${action} ${botConfig.pm2Name}`;
     }

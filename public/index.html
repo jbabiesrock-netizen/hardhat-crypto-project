@@ -2,48 +2,92 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>✨ BOT DASHBOARD (J bots) ✨</title>
+  <title>🤖 J's Bots Dashboard</title>
   <style>
-    * { box-sizing: border-box; }
+    * { 
+      box-sizing: border-box; 
+      margin: 0;
+      padding: 0;
+    }
     
     body {
-      background: linear-gradient(135deg, #000 0%, #1a0a1a 50%, #000 100%);
+      background: #0a0a0a;
       color: #fff;
       font-family: 'Courier New', monospace;
       padding: 20px;
-      margin: 0;
       min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 20% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(255, 0, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 20%, rgba(0, 255, 0, 0.1) 0%, transparent 50%);
+      animation: bgShift 15s ease infinite;
+      z-index: -1;
+    }
+    
+    @keyframes bgShift {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.6; }
+    }
+    
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      position: relative;
     }
     
     h1 {
-      color: #ff69b4;
-      text-align: center;
-      margin-bottom: 30px;
-      font-size: 2.5em;
-      text-shadow: 0 0 10px #ff1493;
-      animation: glow 2s ease-in-out infinite alternate;
+      font-size: 3em;
+      background: linear-gradient(90deg, #00ffff, #ff00ff, #00ff00, #00ffff);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientShift 3s ease infinite;
+      margin-bottom: 10px;
     }
     
-    @keyframes glow {
-      from { text-shadow: 0 0 10px #ff1493, 0 0 20px #ff1493; }
-      to { text-shadow: 0 0 20px #ff1493, 0 0 30px #ff69b4; }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
     }
     
+    .subtitle {
+      color: #00ffff;
+      font-size: 1.2em;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+    }
+    
+    /* Connection Status */
     .connection-status {
       position: fixed;
-      top: 10px;
-      right: 10px;
-      padding: 10px 20px;
-      border-radius: 10px;
+      top: 20px;
+      right: 20px;
+      padding: 12px 24px;
+      border-radius: 25px;
       font-size: 0.9em;
       z-index: 1000;
       font-weight: bold;
+      backdrop-filter: blur(10px);
     }
     
     .connected {
       background: rgba(0, 255, 0, 0.2);
       border: 2px solid #00ff00;
       color: #00ff00;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
       animation: pulse 2s ease-in-out infinite;
     }
     
@@ -51,1299 +95,774 @@
       background: rgba(255, 0, 0, 0.2);
       border: 2px solid #ff0000;
       color: #ff0000;
+      box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
     }
     
     @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.6; }
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.05); }
     }
     
-    .aggregated-stats {
-      background: rgba(0, 255, 0, 0.1);
-      border: 2px solid #00ff00;
-      padding: 20px;
-      margin-bottom: 40px;
-      border-radius: 15px;
-    }
-    
-    .agg-header {
-      color: #00ff00;
-      font-size: 1.5em;
-      margin-bottom: 15px;
-      text-shadow: 0 0 5px #00ff00;
-      text-align: center;
-    }
-    
-    .info-grid {
+    /* Main Grid */
+    .dashboard-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 15px;
-      margin-bottom: 15px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
     }
     
-    .info-card {
-      background: rgba(255, 20, 147, 0.1);
-      border-radius: 10px;
-      padding: 15px;
-      text-align: center;
-      border: 1px solid rgba(255, 20, 147, 0.3);
-      transition: all 0.3s ease;
-    }
-    
-    .info-card:hover {
-      background: rgba(255, 20, 147, 0.2);
-      transform: translateY(-2px);
-    }
-    
-    .info-card.ethical {
-      background: rgba(0, 255, 0, 0.1);
-      border-color: rgba(0, 255, 0, 0.3);
-    }
-    
-    .info-label {
-      font-size: 0.9em;
-      color: #ff69b4;
-      margin-bottom: 5px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    
-    .info-label.ethical { color: #00ff00; }
-    
-    .info-value {
-      font-size: 1.5em;
-      font-weight: 700;
-      color: #ffc0cb;
-      word-break: break-all;
-    }
-    
-    .info-value.ethical { color: #00ff00; }
-    
-    .info-value.positive { color: #00ff00; }
-    .info-value.negative { color: #ff0000; }
-    
-    .bot-container {
-      border: 2px solid #ff1493;
+    /* Card Styles */
+    .card {
+      background: rgba(20, 20, 20, 0.8);
+      border: 2px solid;
       border-radius: 15px;
-      padding: 20px;
-      margin-bottom: 40px;
-      background: rgba(0,0,0,0.85);
-      box-shadow: 0 0 20px rgba(255, 20, 147, 0.3);
-      transition: transform 0.3s ease;
+      padding: 25px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
     }
     
-    .bot-container:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 5px 30px rgba(255, 20, 147, 0.5);
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+      border-radius: 15px;
+      z-index: -1;
+      animation: borderGlow 3s linear infinite;
     }
     
-    .bot-container.ethical {
-      border-color: #00ff00;
-      box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+    @keyframes borderGlow {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
     }
     
-    .bot-header {
-      font-size: 1.8em;
-      color: #ff69b4;
-      margin-bottom: 15px;
-      text-align: center;
-      text-shadow: 0 0 5px #ff1493;
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(0, 255, 255, 0.3);
+    }
+    
+    .card.cyan { border-color: #00ffff; }
+    .card.magenta { border-color: #ff00ff; }
+    .card.green { border-color: #00ff00; }
+    .card.yellow { border-color: #ffff00; }
+    
+    .card-title {
+      font-size: 1.3em;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
       display: flex;
-      justify-content: center;
       align-items: center;
       gap: 10px;
     }
     
-    .bot-header.ethical {
-      color: #00ff00;
-      text-shadow: 0 0 5px #00ff00;
-    }
+    .card.cyan .card-title { color: #00ffff; text-shadow: 0 0 10px #00ffff; }
+    .card.magenta .card-title { color: #ff00ff; text-shadow: 0 0 10px #ff00ff; }
+    .card.green .card-title { color: #00ff00; text-shadow: 0 0 10px #00ff00; }
+    .card.yellow .card-title { color: #ffff00; text-shadow: 0 0 10px #ffff00; }
     
-    .status {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 15px;
+    /* Wallet Section */
+    .wallet-address {
+      font-size: 0.8em;
+      color: #888;
       margin-bottom: 15px;
-      font-size: 1.2em;
+      word-break: break-all;
     }
     
-    .status span {
+    .balance-grid {
+      display: grid;
+      gap: 12px;
+    }
+    
+    .balance-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: rgba(0, 255, 255, 0.1);
+      border-radius: 8px;
+      border-left: 3px solid #00ffff;
+    }
+    
+    .balance-label {
+      color: #00ffff;
       font-weight: bold;
-      padding: 5px 15px;
-      border-radius: 20px;
     }
     
-    .status .RUNNING {
-      color: #00ff00;
-      background: rgba(0, 255, 0, 0.2);
-      animation: pulse 2s ease-in-out infinite;
-    }
-    
-    .status .STOPPED {
-      color: #ff0000;
-      background: rgba(255, 0, 0, 0.2);
-    }
-    
-    .status .DISCONNECTED {
-      color: #ff6600;
-      background: rgba(255, 102, 0, 0.2);
-    }
-    
-    button {
-      padding: 12px 30px;
+    .balance-value {
+      color: #fff;
       font-size: 1.1em;
-      border-radius: 25px;
-      border: 2px solid #ff1493;
-      cursor: pointer;
-      margin: 5px;
-      color: white;
-      background: linear-gradient(45deg, #ff1493, #ff69b4);
+    }
+    
+    /* Stats Section */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+    }
+    
+    .stat-box {
+      background: rgba(255, 0, 255, 0.1);
+      padding: 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 0, 255, 0.3);
+      text-align: center;
+    }
+    
+    .stat-label {
+      color: #ff00ff;
+      font-size: 0.9em;
+      margin-bottom: 8px;
+    }
+    
+    .stat-value {
+      color: #fff;
+      font-size: 1.8em;
+      font-weight: bold;
+    }
+    
+    /* Bot Cards */
+    .bot-card {
+      background: rgba(20, 20, 20, 0.8);
+      border: 2px solid;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
       transition: all 0.3s ease;
+    }
+    
+    .bot-card:hover {
+      transform: translateX(5px);
+    }
+    
+    .bot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    
+    .bot-name {
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+    
+    .bot-status {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+    
+    .status-running {
+      background: rgba(0, 255, 0, 0.2);
+      color: #00ff00;
+      border: 1px solid #00ff00;
+    }
+    
+    .status-stopped {
+      background: rgba(255, 0, 0, 0.2);
+      color: #ff0000;
+      border: 1px solid #ff0000;
+    }
+    
+    .bot-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      font-size: 0.9em;
+    }
+    
+    .bot-stat {
+      color: #888;
+    }
+    
+    .bot-stat span {
+      color: #fff;
+      font-weight: bold;
+    }
+    
+    .bot-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    .btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
       font-family: 'Courier New', monospace;
       font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
     
-    button.ethical {
-      border-color: #00ff00;
-      background: linear-gradient(45deg, #00aa00, #00ff00);
+    .btn-start {
+      background: linear-gradient(135deg, #00ff00, #00cc00);
+      color: #000;
     }
     
-    button:hover:not(:disabled) {
+    .btn-start:hover {
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
       transform: scale(1.05);
-      box-shadow: 0 0 15px #ff1493;
-    }
-    
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
     
     .btn-stop {
-      background: linear-gradient(45deg, #660000, #ff1493);
+      background: linear-gradient(135deg, #ff0000, #cc0000);
+      color: #fff;
     }
     
-    .btn-download {
-      background: linear-gradient(45deg, #0066cc, #0099ff);
-      border-color: #0099ff;
-      padding: 8px 20px;
-      font-size: 0.9em;
+    .btn-stop:hover {
+      box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+      transform: scale(1.05);
     }
     
-    .control-buttons {
-      text-align: center;
-      margin: 10px 0;
-    }
-    
-    .logs {
-      background: rgba(0, 0, 0, 0.9);
-      border: 2px solid #ff1493;
-      padding: 15px;
-      height: 250px;
-      overflow-y: auto;
-      border-radius: 15px;
-      font-family: 'Courier New', monospace;
-      color: #ffc0cb;
-      font-size: 0.85em;
-      position: relative;
-    }
-    
-    .logs.ethical {
-      border-color: #00ff00;
-      color: #00ff00;
-    }
-    
-    .logs::-webkit-scrollbar { width: 10px; }
-    .logs::-webkit-scrollbar-track {
-      background: rgba(0, 0, 0, 0.5);
-      border-radius: 10px;
-    }
-    .logs::-webkit-scrollbar-thumb {
-      background: #ff1493;
-      border-radius: 10px;
-    }
-    .logs.ethical::-webkit-scrollbar-thumb { background: #00ff00; }
-    
-    .log {
-      padding: 3px 0;
-      border-bottom: 1px solid rgba(255, 20, 147, 0.1);
-      animation: fadeIn 0.5s ease-in;
-      font-size: 0.9em;
-    }
-    
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    
-    .log.error { color: #ff4444; }
-    .log.success { color: #00ff00; }
-    .log.warning { color: #ffaa00; }
-    
-    .ethical-badge {
+    /* Loading Animation */
+    .loading {
       display: inline-block;
-      background: rgba(0, 255, 0, 0.2);
-      border: 1px solid #00ff00;
-      color: #00ff00;
-      padding: 5px 15px;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #00ffff;
+      animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      h1 { font-size: 2em; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .stat-grid { grid-template-columns: 1fr; }
+    }
+    
+    /* Log Viewer */
+    .log-viewer {
+      background: rgba(20, 20, 20, 0.9);
+      border: 2px solid #ffff00;
       border-radius: 15px;
-      font-size: 0.8em;
-      animation: pulse 2s ease-in-out infinite;
+      padding: 20px;
+      margin-top: 20px;
+      max-height: 400px;
+      overflow-y: auto;
     }
     
-    .stats-summary {
+    .log-header {
       display: flex;
-      justify-content: space-around;
-      margin-top: 10px;
-      padding: 10px;
-      background: rgba(255, 20, 147, 0.05);
-      border-radius: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
     }
     
-    .stat-item {
-      text-align: center;
+    .log-title {
+      color: #ffff00;
+      font-size: 1.3em;
+      text-shadow: 0 0 10px #ffff00;
+      text-transform: uppercase;
+      letter-spacing: 2px;
     }
     
-    .stat-item .label {
-      font-size: 0.8em;
-      color: #ff69b4;
-      margin-bottom: 5px;
+    .log-controls {
+      display: flex;
+      gap: 10px;
     }
     
-    .stat-item .value {
-      font-size: 1.2em;
-      font-weight: bold;
-      color: #ffc0cb;
+    .log-btn {
+      padding: 8px 16px;
+      background: rgba(255, 255, 0, 0.2);
+      border: 1px solid #ffff00;
+      border-radius: 8px;
+      color: #ffff00;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85em;
+      cursor: pointer;
+      transition: all 0.3s ease;
     }
     
-    .chart-container {
-      height: 150px;
-      margin: 15px 0;
+    .log-btn:hover {
+      background: rgba(255, 255, 0, 0.3);
+      box-shadow: 0 0 15px rgba(255, 255, 0, 0.5);
+    }
+    
+    .log-btn.active {
+      background: rgba(255, 255, 0, 0.4);
+      box-shadow: 0 0 20px rgba(255, 255, 0, 0.6);
+    }
+    
+    .log-content {
       background: rgba(0, 0, 0, 0.5);
       border-radius: 10px;
-      padding: 10px;
-      display: none; /* Will show when we have data */
+      padding: 15px;
+      font-size: 0.9em;
+      line-height: 1.6;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .log-line {
+      margin-bottom: 5px;
+      padding: 5px;
+      border-left: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+    
+    .log-line:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-left-color: #ffff00;
+    }
+    
+    .log-line.success {
+      color: #00ff00;
+      border-left-color: #00ff00;
+    }
+    
+    .log-line.error {
+      color: #ff0000;
+      border-left-color: #ff0000;
+    }
+    
+    .log-line.warning {
+      color: #ffaa00;
+      border-left-color: #ffaa00;
+    }
+    
+    .log-line.info {
+      color: #00ffff;
+      border-left-color: #00ffff;
+    }
+    
+    .log-timestamp {
+      color: #888;
+      margin-right: 10px;
+    }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00ffff, #ff00ff);
+      border-radius: 5px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #00ff00, #ffff00);
     }
   </style>
 </head>
 <body>
-  <div class="connection-status" id="connectionStatus">Connecting...</div>
-  
-  <h1>✨ BOT DASHBOARD (7-Bot System) ✨</h1>
-
-  <!-- Aggregated Stats -->
-  <div class="aggregated-stats">
-    <div class="agg-header">📊 Aggregated Bot Stats (Persistent)</div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Total Profit</div>
-        <div class="info-value agg-value" id="aggProfit">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Scans</div>
-        <div class="info-value agg-value" id="aggScans">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Successful Trades</div>
-        <div class="info-value agg-value" id="aggSuccess">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Liquidations</div>
-        <div class="info-value agg-value" id="aggLiq">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Gas Spent</div>
-        <div class="info-value agg-value" id="aggGas">0 MATIC</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Uptime</div>
-        <div class="info-value agg-value" id="aggUptime">0h 0m</div>
-      </div>
-    </div>
+  <!-- Connection Status -->
+  <div id="connectionStatus" class="connection-status disconnected">
+    🔴 DISCONNECTED
   </div>
 
-  <!-- ========== WORKING BOTS (Active & Tested) ========== -->
-  
-  <!-- JIT Liquidity Bot -->
-  <div class="bot-container ethical" id="jitBotContainer">
-    <div class="bot-header ethical">
-      💚 JIT Liquidity Bot
-      <span class="ethical-badge">✅ ETHICAL MEV</span>
-    </div>
-    <div class="status">Status: <span id="jitStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="jitStartBtn" class="ethical">START</button>
-      <button id="jitStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="jitDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card ethical">
-        <div class="info-label ethical">Swaps Detected</div>
-        <div class="info-value ethical" id="jitSwaps">0</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Liquidity Provided</div>
-        <div class="info-value ethical" id="jitProvided">0</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Fees Earned</div>
-        <div class="info-value ethical" id="jitFees">0 tokens</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Gas Spent</div>
-        <div class="info-value ethical" id="jitGas">0 MATIC</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Net Profit</div>
-        <div class="info-value ethical" id="jitProfit">0 tokens</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Avg Hold Time</div>
-        <div class="info-value ethical" id="jitHoldTime">0ms</div>
-      </div>
-    </div>
-    <div class="logs ethical" id="jitLogs">Waiting for bot to start...</div>
+  <!-- Header -->
+  <div class="header">
+    <h1>🤖 J's Bots Dashboard</h1>
+    <div class="subtitle">POLYGON MAINNET • REAL-TIME MONITORING</div>
   </div>
 
-  <!-- Arbitrage Bot -->
-  <div class="bot-container" id="arbitrageBotContainer">
-    <div class="bot-header">💱 Arbitrage Bot</div>
-    <div class="status">Status: <span id="arbStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="arbStartBtn">START</button>
-      <button id="arbStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="arbDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Opportunities</div>
-        <div class="info-value" id="arbOpps">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Trades</div>
-        <div class="info-value" id="arbTrades">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Successful</div>
-        <div class="info-value" id="arbSuccess">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Net Profit</div>
-        <div class="info-value" id="arbProfit">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Success Rate</div>
-        <div class="info-value" id="arbSuccessRate">0%</div>
-      </div>
-    </div>
-    <div class="logs" id="arbLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- Flash Liquidation Bot -->
-  <div class="bot-container ethical" id="flashLiquidationBotContainer">
-    <div class="bot-header ethical">
-      ⚡ Flash Liquidation Bot
-      <span class="ethical-badge">✅ ZERO CAPITAL</span>
-    </div>
-    <div class="status">Status: <span id="flashLiqStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="flashLiqStartBtn" class="ethical">START</button>
-      <button id="flashLiqStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="flashLiqDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card ethical">
-        <div class="info-label ethical">Liquidations Found</div>
-        <div class="info-value ethical" id="flashLiqFound">0</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Total Liquidations</div>
-        <div class="info-value ethical" id="flashLiqTotal">0</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Successful</div>
-        <div class="info-value ethical" id="flashLiqSuccess">0</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Total Profit</div>
-        <div class="info-value ethical" id="flashLiqProfit">$0.00</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Success Rate</div>
-        <div class="info-value ethical" id="flashLiqSuccessRate">0%</div>
-      </div>
-      <div class="info-card ethical">
-        <div class="info-label ethical">Capital Required</div>
-        <div class="info-value ethical" style="color: #00ff00;">$0.00</div>
-      </div>
-    </div>
-    <div class="logs ethical" id="flashLiqLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- ========== EXPERIMENTAL BOTS (In Development) ========== -->
-
-  <!-- Polygon Scalper Bot -->
-  <div class="bot-container" id="polyBotContainer">
-    <div class="bot-header">🎯 Polygon Scalper Bot</div>
-    <div class="status">Status: <span id="polyStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="polyStartBtn">START</button>
-      <button id="polyStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="polyDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Current Price</div>
-        <div class="info-value" id="polyPrice">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Active Position</div>
-        <div class="info-value" id="polyPosition">NONE</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Trades</div>
-        <div class="info-value" id="polyTrades">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Successful Trades</div>
-        <div class="info-value" id="polySuccessful">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total PnL</div>
-        <div class="info-value" id="polyTotalPnL">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Wallet Balance</div>
-        <div class="info-value" id="polyBalance">Loading...</div>
-      </div>
-    </div>
-    <div class="logs" id="polyLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- Liquidation Bot -->
-  <div class="bot-container" id="liquidationBotContainer">
-    <div class="bot-header">💸 Aave Liquidation Bot</div>
-    <div class="status">Status: <span id="liqStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="liqStartBtn">START</button>
-      <button id="liqStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="liqDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Total Scans</div>
-        <div class="info-value" id="liqScans">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Targets Found</div>
-        <div class="info-value" id="liqTargets">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Liquidations</div>
-        <div class="info-value" id="liqTotalLiq">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Last Profit</div>
-        <div class="info-value" id="liqLastProfit">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Net Profit</div>
-        <div class="info-value" id="liqProfit">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Last Tx</div>
-        <div class="info-value" id="liqLastTx" style="font-size: 1em;">N/A</div>
-      </div>
-    </div>
-    <div class="logs" id="liqLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- Flash Loan Bot -->
-  <div class="bot-container" id="flashLoanBotContainer">
-    <div class="bot-header">⚡ Flash Loan Liquidation Bot</div>
-    <div class="status">Status: <span id="flashStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="flashStartBtn">START</button>
-      <button id="flashStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="flashDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Total Scans</div>
-        <div class="info-value" id="flashScans">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Opportunities</div>
-        <div class="info-value" id="flashOpps">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Executed</div>
-        <div class="info-value" id="flashExecuted">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Successful</div>
-        <div class="info-value" id="flashSuccessful">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Success Rate</div>
-        <div class="info-value" id="flashSuccessRate">0%</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Net Profit</div>
-        <div class="info-value" id="flashProfit">$0.00</div>
-      </div>
-    </div>
-    <div class="logs" id="flashLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- MEV Bot -->
-  <div class="bot-container" id="mevBotContainer">
-    <div class="bot-header">🔍 MEV Bot</div>
-    <div class="status">Status: <span id="mevStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="mevStartBtn">START</button>
-      <button id="mevStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="mevDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Total Scans</div>
-        <div class="info-value" id="mevScans">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Opportunities</div>
-        <div class="info-value" id="mevOpps">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Successful MEV</div>
-        <div class="info-value" id="mevSuccessful">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Net Profit</div>
-        <div class="info-value" id="mevProfit">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Success Rate</div>
-        <div class="info-value" id="mevSuccessRate">0%</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Gas Spent</div>
-        <div class="info-value" id="mevGasSpent">$0.00</div>
-      </div>
-    </div>
-    <div class="logs" id="mevLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- Yield Farming Bot -->
-  <div class="bot-container" id="yieldBotContainer">
-    <div class="bot-header">�� Yield Farming Bot</div>
-    <div class="status">Status: <span id="yieldStatus" class="STOPPED">STOPPED</span></div>
-    <div class="control-buttons">
-      <button id="yieldStartBtn">START</button>
-      <button id="yieldStopBtn" class="btn-stop" disabled>STOP</button>
-      <button id="yieldDownloadBtn" class="btn-download">📥 DOWNLOAD LOG</button>
-    </div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">Active Positions</div>
-        <div class="info-value" id="yieldPositions">0</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Deposited</div>
-        <div class="info-value" id="yieldDeposited">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Total Earned</div>
-        <div class="info-value" id="yieldEarned">$0.00</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">ROI</div>
-        <div class="info-value" id="yieldROI">0%</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">Rebalances</div>
-        <div class="info-value" id="yieldRebalances">0</div>
-      </div>
-    </div>
-    <div class="logs" id="yieldLogs">Waiting for bot to start...</div>
-  </div>
-
-  <!-- ARBITRUM BOTS -->
-  <div style="margin: 40px 0; padding: 20px; background: rgba(0, 100, 255, 0.1); border: 2px solid #0064ff; border-radius: 15px;">
-    <h2 style="color: #0064ff; text-align: center; margin-bottom: 20px;">🔵 ARBITRUM NETWORK</h2>
+  <!-- Main Dashboard Grid -->
+  <div class="dashboard-grid">
     
-    <!-- Arbitrum Arbitrage Bot -->
-    <div class="bot-container" id="arbitrageArbitrumBotContainer">
-      <div class="bot-header">💱 Arbitrage Bot (Arbitrum)</div>
-      <div class="status">Status: <span id="arbArbStatus" class="STOPPED">STOPPED</span></div>
-      <div class="control-buttons">
-        <button id="arbArbStartBtn">START</button>
-        <button id="arbArbStopBtn" class="btn-stop" disabled>STOP</button>
+    <!-- Wallet Card -->
+    <div class="card cyan">
+      <div class="card-title">💰 WALLET</div>
+      <div class="wallet-address" id="walletAddress">Loading...</div>
+      <div class="balance-grid" id="balanceGrid">
+        <div class="loading"></div>
       </div>
-      <div class="info-grid">
-        <div class="info-card">
-          <div class="info-label">Opportunities</div>
-          <div class="info-value" id="arbArbOpps">0</div>
-        </div>
-        <div class="info-card">
-          <div class="info-label">Total Trades</div>
-          <div class="info-value" id="arbArbTrades">0</div>
-        </div>
-        <div class="info-card">
-          <div class="info-label">Successful</div>
-          <div class="info-value" id="arbArbSuccess">0</div>
-        </div>
-        <div class="info-card">
-          <div class="info-label">Net Profit</div>
-          <div class="info-value" id="arbArbProfit">$0.00</div>
-        </div>
-      </div>
-      <div class="logs" id="arbArbLogs">Waiting for bot to start...</div>
     </div>
 
-    <!-- Arbitrum Liquidation Bot -->
-    <div class="bot-container ethical" id="liquidationArbitrumBotContainer">
-      <div class="bot-header ethical">
-        ⚡ Flash Liquidation Bot (Arbitrum)
-        <span class="ethical-badge">✅ ZERO CAPITAL</span>
-      </div>
-      <div class="status">Status: <span id="liqArbStatus" class="STOPPED">STOPPED</span></div>
-      <div class="control-buttons">
-        <button id="liqArbStartBtn" class="ethical">START</button>
-        <button id="liqArbStopBtn" class="btn-stop" disabled>STOP</button>
-      </div>
-      <div class="info-grid">
-        <div class="info-card ethical">
-          <div class="info-label ethical">Total Scans</div>
-          <div class="info-value ethical" id="liqArbScans">0</div>
+    <!-- Stats Card -->
+    <div class="card magenta">
+      <div class="card-title">📊 STATS</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">TOTAL SCANS</div>
+          <div class="stat-value" id="totalScans">0</div>
         </div>
-        <div class="info-card ethical">
-          <div class="info-label ethical">Targets Found</div>
-          <div class="info-value ethical" id="liqArbTargets">0</div>
+        <div class="stat-box">
+          <div class="stat-label">OPPORTUNITIES</div>
+          <div class="stat-value" id="opportunities">0</div>
         </div>
-        <div class="info-card ethical">
-          <div class="info-label ethical">Liquidations</div>
-          <div class="info-value ethical" id="liqArbTotal">0</div>
+        <div class="stat-box">
+          <div class="stat-label">TRADES</div>
+          <div class="stat-value" id="trades">0</div>
         </div>
-        <div class="info-card ethical">
-          <div class="info-label ethical">Net Profit</div>
-          <div class="info-value ethical" id="liqArbProfit">$0.00</div>
+        <div class="stat-box">
+          <div class="stat-label">PROFIT</div>
+          <div class="stat-value" id="profit">$0.00</div>
         </div>
       </div>
-      <div class="logs ethical" id="liqArbLogs">Waiting for bot to start...</div>
+    </div>
+
+    <!-- Bots Card -->
+    <div class="card green" style="grid-column: 1 / -1;">
+      <div class="card-title">🤖 ACTIVE BOTS</div>
+      <div id="botsContainer">
+        <div class="loading"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Live Logs -->
+  <div class="log-viewer" style="max-width: 1400px; margin: 20px auto 0;">
+    <div class="log-header">
+      <div class="log-title">📜 LIVE LOGS</div>
+      <div class="log-controls">
+        <button class="log-btn active" onclick="switchLog('all')">ALL</button>
+        <button class="log-btn" onclick="switchLog('arbitrage')">ARBITRAGE</button>
+        <button class="log-btn" onclick="switchLog('jit')">JIT</button>
+        <button class="log-btn" onclick="switchLog('flash-liquidation')">LIQUIDATION</button>
+        <button class="log-btn" onclick="clearLogs()">CLEAR</button>
+      </div>
+    </div>
+    <div class="log-content" id="logContent">
+      <div class="log-line info">Connecting to log stream...</div>
     </div>
   </div>
 
-  <!-- Contract Info -->
-  <div class="bot-container">
-    <div class="bot-header">📋 Contract Addresses</div>
-    <div class="info-grid">
-      <div class="info-card">
-        <div class="info-label">LiquidationBot</div>
-        <div class="info-value" style="font-size: 1em;">0xf2273935B9e4eDC6dA4cEf751fE53Cb4b84C7FCf</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">FlashLoanLiquidator</div>
-        <div class="info-value" style="font-size: 1em;" id="flashContract">0xae4F526BD130858fB5A5F96da0A89f69cC561A44</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">FlashArbitrage</div>
-        <div class="info-value" style="font-size: 1em;">0xd3a76c5064D9BF9C6D3055c895d7c3221225A7d8</div>
-      </div>
-      <div class="info-card">
-        <div class="info-label">CirclePaymaster</div>
-        <div class="info-value" style="font-size: 1em;">0x7AEeeCF1DB2e45FD9fBdf27a1bb7A7e13E4DB533</div>
-      </div>
-    </div>
-  </div>
+  <script>
+    let ws = null;
+    let reconnectInterval = null;
 
-<script>
-// Track uptime
-const startTime = Date.now();
-
-function updateUptime() {
-  const elapsed = Date.now() - startTime;
-  const hours = Math.floor(elapsed / 3600000);
-  const minutes = Math.floor((elapsed % 3600000) / 60000);
-  document.getElementById('aggUptime').textContent = `${hours}h ${minutes}m`;
-}
-setInterval(updateUptime, 60000);
-
-const elements = {
-  jit: {
-    status: document.getElementById('jitStatus'),
-    startBtn: document.getElementById('jitStartBtn'),
-    stopBtn: document.getElementById('jitStopBtn'),
-    downloadBtn: document.getElementById('jitDownloadBtn'),
-    swaps: document.getElementById('jitSwaps'),
-    provided: document.getElementById('jitProvided'),
-    fees: document.getElementById('jitFees'),
-    gas: document.getElementById('jitGas'),
-    profit: document.getElementById('jitProfit'),
-    holdTime: document.getElementById('jitHoldTime'),
-    logs: document.getElementById('jitLogs')
-  },
-  poly: {
-    status: document.getElementById('polyStatus'),
-    startBtn: document.getElementById('polyStartBtn'),
-    stopBtn: document.getElementById('polyStopBtn'),
-    downloadBtn: document.getElementById('polyDownloadBtn'),
-    price: document.getElementById('polyPrice'),
-    position: document.getElementById('polyPosition'),
-    trades: document.getElementById('polyTrades'),
-    successful: document.getElementById('polySuccessful'),
-    totalPnL: document.getElementById('polyTotalPnL'),
-    balance: document.getElementById('polyBalance'),
-    logs: document.getElementById('polyLogs')
-  },
-  liquidation: {
-    status: document.getElementById('liqStatus'),
-    startBtn: document.getElementById('liqStartBtn'),
-    stopBtn: document.getElementById('liqStopBtn'),
-    downloadBtn: document.getElementById('liqDownloadBtn'),
-    scans: document.getElementById('liqScans'),
-    targets: document.getElementById('liqTargets'),
-    totalLiq: document.getElementById('liqTotalLiq'),
-    lastProfit: document.getElementById('liqLastProfit'),
-    profit: document.getElementById('liqProfit'),
-    lastTx: document.getElementById('liqLastTx'),
-    logs: document.getElementById('liqLogs')
-  },
-  flashLoan: {
-    status: document.getElementById('flashStatus'),
-    startBtn: document.getElementById('flashStartBtn'),
-    stopBtn: document.getElementById('flashStopBtn'),
-    downloadBtn: document.getElementById('flashDownloadBtn'),
-    scans: document.getElementById('flashScans'),
-    opps: document.getElementById('flashOpps'),
-    executed: document.getElementById('flashExecuted'),
-    successful: document.getElementById('flashSuccessful'),
-    successRate: document.getElementById('flashSuccessRate'),
-    profit: document.getElementById('flashProfit'),
-    logs: document.getElementById('flashLogs')
-  },
-  mev: {
-    status: document.getElementById('mevStatus'),
-    startBtn: document.getElementById('mevStartBtn'),
-    stopBtn: document.getElementById('mevStopBtn'),
-    downloadBtn: document.getElementById('mevDownloadBtn'),
-    scans: document.getElementById('mevScans'),
-    opps: document.getElementById('mevOpps'),
-    successful: document.getElementById('mevSuccessful'),
-    profit: document.getElementById('mevProfit'),
-    successRate: document.getElementById('mevSuccessRate'),
-    gasSpent: document.getElementById('mevGasSpent'),
-    logs: document.getElementById('mevLogs')
-  },
-  yield: {
-    status: document.getElementById('yieldStatus'),
-    startBtn: document.getElementById('yieldStartBtn'),
-    stopBtn: document.getElementById('yieldStopBtn'),
-    downloadBtn: document.getElementById('yieldDownloadBtn'),
-    positions: document.getElementById('yieldPositions'),
-    deposited: document.getElementById('yieldDeposited'),
-    earned: document.getElementById('yieldEarned'),
-    roi: document.getElementById('yieldROI'),
-    rebalances: document.getElementById('yieldRebalances'),
-    logs: document.getElementById('yieldLogs')
-  },
-  arbitrage: {
-    status: document.getElementById('arbStatus'),
-    startBtn: document.getElementById('arbStartBtn'),
-    stopBtn: document.getElementById('arbStopBtn'),
-    downloadBtn: document.getElementById('arbDownloadBtn'),
-    opps: document.getElementById('arbOpps'),
-    trades: document.getElementById('arbTrades'),
-    success: document.getElementById('arbSuccess'),
-    profit: document.getElementById('arbProfit'),
-    successRate: document.getElementById('arbSuccessRate'),
-    logs: document.getElementById('arbLogs')
-  },
-  flashLiquidation: {
-    status: document.getElementById('flashLiqStatus'),
-    startBtn: document.getElementById('flashLiqStartBtn'),
-    stopBtn: document.getElementById('flashLiqStopBtn'),
-    downloadBtn: document.getElementById('flashLiqDownloadBtn'),
-    found: document.getElementById('flashLiqFound'),
-    total: document.getElementById('flashLiqTotal'),
-    success: document.getElementById('flashLiqSuccess'),
-    profit: document.getElementById('flashLiqProfit'),
-    successRate: document.getElementById('flashLiqSuccessRate'),
-    logs: document.getElementById('flashLiqLogs')
-  },
-  'arbitrage-arbitrum': {
-    status: document.getElementById('arbArbStatus'),
-    startBtn: document.getElementById('arbArbStartBtn'),
-    stopBtn: document.getElementById('arbArbStopBtn'),
-    opps: document.getElementById('arbArbOpps'),
-    trades: document.getElementById('arbArbTrades'),
-    success: document.getElementById('arbArbSuccess'),
-    profit: document.getElementById('arbArbProfit'),
-    logs: document.getElementById('arbArbLogs')
-  },
-  'liquidation-arbitrum': {
-    status: document.getElementById('liqArbStatus'),
-    startBtn: document.getElementById('liqArbStartBtn'),
-    stopBtn: document.getElementById('liqArbStopBtn'),
-    scans: document.getElementById('liqArbScans'),
-    targets: document.getElementById('liqArbTargets'),
-    totalLiq: document.getElementById('liqArbTotal'),
-    profit: document.getElementById('liqArbProfit'),
-    logs: document.getElementById('liqArbLogs')
-  }
-};
-
-const connectionStatus = document.getElementById('connectionStatus');
-const aggProfit = document.getElementById('aggProfit');
-const aggScans = document.getElementById('aggScans');
-const aggSuccess = document.getElementById('aggSuccess');
-const aggLiq = document.getElementById('aggLiq');
-const aggGas = document.getElementById('aggGas');
-
-let ws;
-let isConnected = false;
-let logLimits = {};
-
-function addLog(botName, message) {
-  if (!logLimits[botName]) logLimits[botName] = [];
-  
-  // Parse log level for styling
-  let className = '';
-  if (message.includes('ERROR') || message.includes('❌') || message.includes('failed')) {
-    className = 'error';
-  } else if (message.includes('SUCCESS') || message.includes('✅') || message.includes('✨')) {
-    className = 'success';
-  } else if (message.includes('WARNING') || message.includes('⚠️')) {
-    className = 'warning';
-  }
-  
-  const timestamp = new Date().toLocaleTimeString();
-  const formattedMsg = `[${timestamp}] ${message}`;
-  
-  logLimits[botName].push({ msg: formattedMsg, className });
-  if (logLimits[botName].length > 100) {
-    logLimits[botName].shift();
-  }
-  updateLogs(botName);
-}
-
-function updateLogs(botName) {
-  const logs = logLimits[botName] || [];
-  const logElement = elements[botName]?.logs;
-  if (logElement) {
-    logElement.innerHTML = logs.map(({ msg, className }) => 
-      `<div class="log ${className}">${msg}</div>`
-    ).join('');
-    logElement.scrollTop = logElement.scrollHeight;
-  }
-}
-
-// Load logs from API
-async function loadBotLogs(botName) {
-  try {
-    const response = await fetch(`/api/logs/${botName}?lines=20`);
-    const data = await response.json();
-    
-    if (data.logs && data.logs.length > 0) {
-      data.logs.forEach(log => {
-        addLog(botName, log);
-      });
-    }
-  } catch (error) {
-    console.error(`Failed to load logs for ${botName}:`, error);
-  }
-}
-
-// Load logs for all bots on startup
-function loadAllLogs() {
-  Object.keys(elements).forEach(bot => {
-    loadBotLogs(bot);
-  });
-}
-
-// Refresh logs periodically
-setInterval(() => {
-  Object.keys(elements).forEach(bot => {
-    if (elements[bot].status?.textContent === 'RUNNING') {
-      loadBotLogs(bot);
-    }
-  });
-}, 10000); // Refresh every 10 seconds
-
-async function updateAggregatedStats() {
-  try {
-    const response = await fetch('/api/stats');
-    const data = await response.json();
-    const agg = data.aggregated || {};
-    
-    aggProfit.textContent = `${(agg.totalProfit || 0).toFixed(2)}`;
-    aggProfit.className = `info-value agg-value ${(agg.totalProfit || 0) >= 0 ? 'positive' : 'negative'}`;
-    
-    aggScans.textContent = (agg.totalScans || 0).toLocaleString();
-    aggSuccess.textContent = (agg.successfulTrades || 0).toLocaleString();
-    aggLiq.textContent = (agg.totalLiquidations || 0).toLocaleString();
-    aggGas.textContent = `${(agg.gasSpent || 0).toFixed(4)} MATIC`;
-  } catch (e) {
-    console.error('Error updating aggregated stats:', e);
-  }
-}
-
-function connectWebSocket() {
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${protocol}//${window.location.host}`);
-
-  ws.onopen = () => {
-    console.log('WebSocket connected');
-    connectionStatus.textContent = '🟢 Connected';
-    connectionStatus.className = 'connection-status connected';
-    isConnected = true;
-    
-    Object.values(elements).forEach(el => {
-      if (el.startBtn) el.startBtn.disabled = false;
-    });
-    
-    addLog('jit', '💚 WebSocket connected - JIT Bot ready');
-    updateAggregatedStats(); // Update stats on connection
-  };
-
-  ws.onmessage = (event) => {
-    try {
-      const msg = JSON.parse(event.data);
+    // Connect to WebSocket
+    function connectWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}`;
       
-      // Handle stats broadcast
-      if (msg.type === 'stats' && msg.data && msg.data.bots) {
-        const botNameMap = {
-          'flash-liquidation': 'flashLiquidation'
-        };
+      ws = new WebSocket(wsUrl);
+      
+      ws.onopen = () => {
+        console.log('✅ WebSocket connected');
+        updateConnectionStatus(true);
+        if (reconnectInterval) {
+          clearInterval(reconnectInterval);
+          reconnectInterval = null;
+        }
+        fetchAllData();
+      };
+      
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'stats') {
+            updateStats(data.data);
+          }
+        } catch (e) {
+          console.error('WebSocket message error:', e);
+        }
+      };
+      
+      ws.onclose = () => {
+        console.log('❌ WebSocket disconnected');
+        updateConnectionStatus(false);
+        if (!reconnectInterval) {
+          reconnectInterval = setInterval(() => {
+            console.log('🔄 Attempting to reconnect...');
+            connectWebSocket();
+          }, 5000);
+        }
+      };
+      
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+    }
+
+    // Update connection status
+    function updateConnectionStatus(connected) {
+      const status = document.getElementById('connectionStatus');
+      if (connected) {
+        status.className = 'connection-status connected';
+        status.innerHTML = '🟢 CONNECTED';
+      } else {
+        status.className = 'connection-status disconnected';
+        status.innerHTML = '🔴 DISCONNECTED';
+      }
+    }
+
+    // Fetch all data
+    async function fetchAllData() {
+      await Promise.all([
+        fetchBalances(),
+        fetchStats(),
+        fetchBots()
+      ]);
+    }
+
+    // Fetch wallet balances
+    async function fetchBalances() {
+      try {
+        const response = await fetch('/api/balances');
+        const data = await response.json();
         
-        Object.keys(msg.data.bots).forEach(botKey => {
-          const mappedName = botNameMap[botKey] || botKey;
-          if (elements[mappedName]) {
-            updateBotStatus(mappedName, msg.data.bots[botKey]);
+        document.getElementById('walletAddress').textContent = data.address;
+        
+        const balanceGrid = document.getElementById('balanceGrid');
+        balanceGrid.innerHTML = '';
+        
+        // Only show non-zero balances
+        const balances = [
+          { label: 'MATIC', value: parseFloat(data.MATIC || 0), decimals: 4 },
+          { label: 'WETH', value: parseFloat(data.WETH || 0), decimals: 6 },
+          { label: 'WMATIC', value: parseFloat(data.WMATIC || 0), decimals: 6 }
+        ];
+        
+        balances.forEach(({ label, value, decimals }) => {
+          if (value > 0) {
+            const item = document.createElement('div');
+            item.className = 'balance-item';
+            item.innerHTML = `
+              <span class="balance-label">${label}</span>
+              <span class="balance-value">${value.toFixed(decimals)}</span>
+            `;
+            balanceGrid.appendChild(item);
           }
         });
-        return;
-      }
-      
-      const bot = msg.bot;
-
-      if (!bot || !elements[bot]) return;
-
-      if (msg.type === 'status') {
-        updateBotStatus(bot, msg.data || {});
-      }
-
-      if (msg.type === 'log') {
-        addLog(bot, msg.data.message);
-      }
-
-      if (msg.type === 'liquidation') {
-        const { txHash, profit } = msg.data || {};
-        if (elements[bot].lastTx) {
-          elements[bot].lastTx.textContent = txHash ? txHash.substring(0, 10) + '...' : 'N/A';
+        
+        if (balanceGrid.children.length === 0) {
+          balanceGrid.innerHTML = '<div style="color: #888; text-align: center;">No balances</div>';
         }
-        if (elements[bot].lastProfit) {
-          elements[bot].lastProfit.textContent = `${parseFloat(profit || 0).toFixed(2)}`;
-        }
-        addLog(bot, `✅ Liquidation: ${txHash || 'N/A'} - Profit: ${profit || 0}`);
-        updateAggregatedStats();
+      } catch (error) {
+        console.error('Error fetching balances:', error);
       }
-
-      if (msg.type === 'trade') {
-        const profit = msg.data.actualProfit || msg.data.profit || 0;
-        addLog(bot, `💰 Trade executed - Profit: ${profit.toFixed(4)}`);
-        updateAggregatedStats();
-      }
-
-      if (msg.type === 'sandwich_detected') {
-        addLog(bot, `🚨 SANDWICH ATTACK: ${msg.data.attacker || 'Unknown'}`);
-        alert(`⚠️ Sandwich attack detected on ${bot}! Check logs.`);
-      }
-    } catch (e) {
-      console.error('Error processing message:', e);
     }
-  };
 
-  ws.onclose = () => {
-    console.log('WebSocket disconnected');
-    connectionStatus.textContent = '🔴 Disconnected';
-    connectionStatus.className = 'connection-status disconnected';
-    isConnected = false;
-    
-    Object.values(elements).forEach(el => {
-      if (el.startBtn) el.startBtn.disabled = true;
-      if (el.stopBtn) el.stopBtn.disabled = true;
-      if (el.status) {
-        el.status.textContent = 'DISCONNECTED';
-        el.status.className = 'DISCONNECTED';
-      }
-    });
-    
-    setTimeout(connectWebSocket, 3000);
-  };
-
-  ws.onerror = (err) => {
-    console.error('WebSocket error:', err);
-    connectionStatus.textContent = '⚠️ Error';
-    connectionStatus.className = 'connection-status disconnected';
-  };
-}
-
-function updateBotStatus(bot, data) {
-  const el = elements[bot];
-  if (!el) return;
-
-  const running = data.isRunning || data.status === 'running';
-  
-  if (el.status) {
-    el.status.textContent = running ? 'RUNNING' : 'STOPPED';
-    el.status.className = running ? 'RUNNING' : 'STOPPED';
-  }
-  if (el.startBtn) el.startBtn.disabled = running;
-  if (el.stopBtn) el.stopBtn.disabled = !running;
-
-  // Update bot-specific stats
-  switch (bot) {
-    case 'jit':
-      if (el.swaps) el.swaps.textContent = data.swapsDetected || 0;
-      if (el.provided) el.provided.textContent = data.liquidityProvided || 0;
-      if (el.fees) el.fees.textContent = data.feesEarned || '0 tokens';
-      if (el.gas) el.gas.textContent = data.gasSpent || '0 MATIC';
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = profit.toFixed(4) + ' tokens';
-        el.profit.className = `info-value ethical ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      if (el.holdTime) el.holdTime.textContent = data.avgHoldTime || '0ms';
-      break;
-      
-    case 'poly':
-      if (el.price) el.price.textContent = data.price ? `${data.price.toFixed(4)}` : '$0.00';
-      if (el.position) el.position.textContent = data.position || 'NONE';
-      if (el.trades) el.trades.textContent = data.totalTrades || 0;
-      if (el.successful) el.successful.textContent = data.successfulTrades || 0;
-      if (el.totalPnL) {
-        const pnl = parseFloat(data.totalProfit || data.netProfit) || 0;
-        el.totalPnL.textContent = `${pnl.toFixed(2)}`;
-        el.totalPnL.className = `info-value ${pnl >= 0 ? 'positive' : 'negative'}`;
-      }
-      if (el.balance) el.balance.textContent = data.balance ? `${data.balance} MATIC` : 'Loading...';
-      break;
-      
-    case 'liquidation':
-      if (el.scans) el.scans.textContent = data.totalScans || 0;
-      if (el.targets) el.targets.textContent = data.targetsFound || data.targets || 0;
-      if (el.totalLiq) el.totalLiq.textContent = data.liquidations || 0;
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = `${profit.toFixed(2)}`;
-        el.profit.className = `info-value ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      break;
-      
-    case 'flashLoan':
-      if (el.scans) el.scans.textContent = data.totalScans || 0;
-      if (el.opps) el.opps.textContent = data.opportunities || data.totalOpportunities || 0;
-      if (el.executed) el.executed.textContent = data.executed || data.executedTrades || 0;
-      if (el.successful) el.successful.textContent = data.successful || data.successfulTrades || 0;
-      if (el.successRate) el.successRate.textContent = data.successRate ? `${data.successRate}%` : '0%';
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = `${profit.toFixed(2)}`;
-        el.profit.className = `info-value ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      break;
-      
-    case 'mev':
-      if (el.scans) el.scans.textContent = data.totalScans || 0;
-      if (el.opps) el.opps.textContent = data.mevOpportunities || data.opportunities || 0;
-      if (el.successful) el.successful.textContent = data.successfulMEV || data.successful || 0;
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = `${profit.toFixed(2)}`;
-        el.profit.className = `info-value ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      if (el.successRate) el.successRate.textContent = data.successRate ? `${data.successRate}%` : '0%';
-      if (el.gasSpent) el.gasSpent.textContent = `${(data.gasSpent || 0).toFixed(2)}`;
-      break;
-      
-    case 'yield':
-      if (el.positions) el.positions.textContent = data.positions || data.activePositions || 0;
-      if (el.deposited) el.deposited.textContent = `${(data.deposited || data.totalDeposited || 0).toFixed(2)}`;
-      if (el.earned) el.earned.textContent = `${(data.earned || data.totalEarned || 0).toFixed(2)}`;
-      if (el.roi) el.roi.textContent = data.roi ? `${data.roi}%` : '0%';
-      if (el.rebalances) el.rebalances.textContent = data.rebalances || 0;
-      break;
-      
-    case 'arbitrage':
-      if (el.opps) el.opps.textContent = data.opportunities || data.opportunitiesFound || 0;
-      if (el.trades) el.trades.textContent = data.trades || data.totalTrades || 0;
-      if (el.success) el.success.textContent = data.successful || data.successfulTrades || 0;
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = `${profit.toFixed(2)}`;
-        el.profit.className = `info-value ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      if (el.successRate) el.successRate.textContent = data.successRate ? `${data.successRate}%` : '0%';
-      break;
-      
-    case 'flashLiquidation':
-      if (el.found) el.found.textContent = data.liquidationsFound || 0;
-      if (el.total) el.total.textContent = data.totalLiquidations || 0;
-      if (el.success) el.success.textContent = data.successfulLiquidations || 0;
-      if (el.profit) {
-        const profit = parseFloat(data.totalProfit) || 0;
-        el.profit.textContent = `$${profit.toFixed(2)}`;
-        el.profit.className = `info-value ethical ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      if (el.successRate) {
-        const total = data.totalLiquidations || 0;
-        const success = data.successfulLiquidations || 0;
-        const rate = total > 0 ? ((success / total) * 100).toFixed(1) : 0;
-        el.successRate.textContent = `${rate}%`;
-      }
-      break;
-      
-    case 'arbitrage-arbitrum':
-      if (el.opps) el.opps.textContent = data.opportunities || 0;
-      if (el.trades) el.trades.textContent = data.trades || 0;
-      if (el.success) el.success.textContent = data.successful || 0;
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = `$${profit.toFixed(2)}`;
-        el.profit.className = `info-value ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      break;
-      
-    case 'liquidation-arbitrum':
-      if (el.scans) el.scans.textContent = data.totalScans || 0;
-      if (el.targets) el.targets.textContent = data.targetsFound || 0;
-      if (el.totalLiq) el.totalLiq.textContent = data.liquidations || 0;
-      if (el.profit) {
-        const profit = parseFloat(data.netProfit) || 0;
-        el.profit.textContent = `$${profit.toFixed(2)}`;
-        el.profit.className = `info-value ethical ${profit >= 0 ? 'positive' : 'negative'}`;
-      }
-      break;
-  }
-}
-
-function setupBotButtons(bot, el) {
-  if (!el.startBtn || !el.stopBtn) return;
-  
-  el.startBtn.onclick = async () => {
-    try {
-      addLog(bot, `🚀 Starting ${bot} bot...`);
-      el.startBtn.disabled = true;
-      
-      const response = await fetch(`/api/bot/start/${bot}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        addLog(bot, `✅ ${bot} bot started successfully`);
-        el.startBtn.disabled = true;
-        el.stopBtn.disabled = false;
-        if (el.status) {
-          el.status.textContent = 'RUNNING';
-          el.status.className = 'RUNNING';
-        }
-      } else {
-        addLog(bot, `❌ Failed to start: ${result.error}`);
-        el.startBtn.disabled = false;
-      }
-    } catch (error) {
-      addLog(bot, `❌ Error: ${error.message}`);
-      el.startBtn.disabled = false;
-    }
-  };
-  
-  el.stopBtn.onclick = async () => {
-    try {
-      addLog(bot, `🛑 Stopping ${bot} bot...`);
-      el.stopBtn.disabled = true;
-      
-      const response = await fetch(`/api/bot/stop/${bot}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        addLog(bot, `✅ ${bot} bot stopped successfully`);
-        el.startBtn.disabled = false;
-        el.stopBtn.disabled = true;
-        if (el.status) {
-          el.status.textContent = 'STOPPED';
-          el.status.className = 'STOPPED';
-        }
-      } else {
-        addLog(bot, `❌ Failed to stop: ${result.error}`);
-        el.stopBtn.disabled = false;
-      }
-    } catch (error) {
-      addLog(bot, `❌ Error: ${error.message}`);
-      el.stopBtn.disabled = false;
-    }
-  };
-  
-  if (el.downloadBtn) {
-    el.downloadBtn.onclick = async () => {
+    // Fetch stats
+    async function fetchStats() {
       try {
-        const response = await fetch(`/api/logs/${bot}?lines=500`);
+        const response = await fetch('/api/stats');
+        const data = await response.json();
+        updateStats(data);
+      } catch (error) {
+        console.error('Error fetching stats:', error);
+      }
+    }
+
+    // Update stats display
+    function updateStats(data) {
+      if (data.aggregated) {
+        document.getElementById('totalScans').textContent = data.aggregated.totalScans || 0;
+        document.getElementById('opportunities').textContent = data.aggregated.opportunitiesFound || 0;
+        document.getElementById('trades').textContent = data.aggregated.successfulTrades || 0;
+        document.getElementById('profit').textContent = `$${(data.aggregated.totalProfit || 0).toFixed(2)}`;
+      }
+    }
+
+    // Fetch bots
+    async function fetchBots() {
+      try {
+        const response = await fetch('/api/pm2');
+        const data = await response.json();
+        
+        const container = document.getElementById('botsContainer');
+        container.innerHTML = '';
+        
+        const botConfigs = {
+          'arbitrage': { name: '💱 Arbitrage Bot', color: '#00ffff' },
+          'jit': { name: '💚 JIT Liquidity', color: '#00ff00' },
+          'flash-liquidation': { name: '⚡ Flash Liquidation', color: '#ffff00' },
+          'yield': { name: '🌾 Yield Farming', color: '#ff00ff' },
+          'dashboard': { name: '📊 Dashboard', color: '#00ffff' }
+        };
+        
+        Object.entries(data).forEach(([botName, botData]) => {
+          if (botName === 'keepalive') return; // Skip keepalive
+          
+          const config = botConfigs[botName] || { name: botName, color: '#888' };
+          const isRunning = botData.status === 'online';
+          
+          const botCard = document.createElement('div');
+          botCard.className = 'bot-card';
+          botCard.style.borderColor = config.color;
+          
+          botCard.innerHTML = `
+            <div class="bot-header">
+              <div class="bot-name" style="color: ${config.color}">${config.name}</div>
+              <div class="bot-status ${isRunning ? 'status-running' : 'status-stopped'}">
+                ${isRunning ? '● RUNNING' : '○ STOPPED'}
+              </div>
+            </div>
+            <div class="bot-stats">
+              <div class="bot-stat">Uptime: <span>${botData.uptime || '0s'}</span></div>
+              <div class="bot-stat">Memory: <span>${botData.memory || 0}MB</span></div>
+              <div class="bot-stat">CPU: <span>${botData.cpu || 0}%</span></div>
+              <div class="bot-stat">Restarts: <span>${botData.restarts || 0}</span></div>
+            </div>
+            <div class="bot-controls">
+              <button class="btn btn-start" onclick="controlBot('start', '${botName}')">START</button>
+              <button class="btn btn-stop" onclick="controlBot('stop', '${botName}')">STOP</button>
+            </div>
+          `;
+          
+          container.appendChild(botCard);
+        });
+      } catch (error) {
+        console.error('Error fetching bots:', error);
+      }
+    }
+
+    // Control bot
+    async function controlBot(action, botName) {
+      try {
+        const response = await fetch(`/api/bot/${action}/${botName}`, {
+          method: 'POST'
+        });
+        const result = await response.json();
+        
+        if (result.success) {
+          console.log(`✅ ${botName} ${action}ed`);
+          setTimeout(fetchBots, 1000);
+        } else {
+          console.error(`❌ Failed to ${action} ${botName}:`, result.error);
+        }
+      } catch (error) {
+        console.error(`Error controlling bot:`, error);
+      }
+    }
+
+    // Log management
+    let currentLogBot = 'all';
+    let logLines = [];
+    const maxLogLines = 100;
+
+    // Switch log view
+    function switchLog(botName) {
+      currentLogBot = botName;
+      
+      // Update button states
+      document.querySelectorAll('.log-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      
+      // Fetch logs for selected bot
+      fetchLogs(botName);
+    }
+
+    // Clear logs
+    function clearLogs() {
+      logLines = [];
+      document.getElementById('logContent').innerHTML = '<div class="log-line info">Logs cleared</div>';
+    }
+
+    // Fetch logs
+    async function fetchLogs(botName) {
+      try {
+        const bot = botName === 'all' ? 'arbitrage' : botName;
+        const response = await fetch(`/api/logs/${bot}?lines=50`);
         const data = await response.json();
         
         if (data.logs && data.logs.length > 0) {
-          const logText = data.logs.join('\n');
-          const blob = new Blob([logText], { type: 'text/plain' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${bot}-logs-${new Date().toISOString().split('T')[0]}.txt`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-          addLog(bot, `📥 Logs downloaded`);
-        } else {
-          addLog(bot, `⚠️ No logs available`);
+          displayLogs(data.logs);
         }
       } catch (error) {
-        addLog(bot, `❌ Download failed: ${error.message}`);
+        console.error('Error fetching logs:', error);
       }
-    };
-  }
-}
+    }
 
-// Setup all bot buttons
-Object.keys(elements).forEach(bot => {
-  setupBotButtons(bot, elements[bot]);
-});
+    // Display logs
+    function displayLogs(logs) {
+      const logContent = document.getElementById('logContent');
+      logContent.innerHTML = '';
+      
+      logs.slice(-50).forEach(log => {
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        
+        // Determine log type
+        if (log.includes('✅') || log.includes('online') || log.includes('success')) {
+          line.classList.add('success');
+        } else if (log.includes('❌') || log.includes('error') || log.includes('Error')) {
+          line.classList.add('error');
+        } else if (log.includes('⚠️') || log.includes('warning') || log.includes('Warning')) {
+          line.classList.add('warning');
+        } else if (log.includes('🔍') || log.includes('Scanning') || log.includes('Starting')) {
+          line.classList.add('info');
+        }
+        
+        // Extract timestamp if present
+        const timestampMatch = log.match(/\[(\d{1,2}:\d{2}:\d{2}[^\]]*)\]/);
+        if (timestampMatch) {
+          const timestamp = timestampMatch[1];
+          const message = log.replace(timestampMatch[0], '').trim();
+          line.innerHTML = `<span class="log-timestamp">[${timestamp}]</span>${message}`;
+        } else {
+          line.textContent = log;
+        }
+        
+        logContent.appendChild(line);
+      });
+      
+      // Auto-scroll to bottom
+      logContent.scrollTop = logContent.scrollHeight;
+    }
 
-// Initialize
-connectWebSocket();
-updateAggregatedStats(); // Initial load
-setInterval(updateAggregatedStats, 30000); // Update every 30 seconds
-updateUptime();
-loadAllLogs(); // Load initial logs
+    // Add log line
+    function addLogLine(message, type = 'info') {
+      const timestamp = new Date().toLocaleTimeString();
+      const logLine = {
+        timestamp,
+        message,
+        type
+      };
+      
+      logLines.push(logLine);
+      if (logLines.length > maxLogLines) {
+        logLines.shift();
+      }
+      
+      const logContent = document.getElementById('logContent');
+      const line = document.createElement('div');
+      line.className = `log-line ${type}`;
+      line.innerHTML = `<span class="log-timestamp">[${timestamp}]</span>${message}`;
+      
+      logContent.appendChild(line);
+      
+      // Keep only last 100 lines in DOM
+      while (logContent.children.length > maxLogLines) {
+        logContent.removeChild(logContent.firstChild);
+      }
+      
+      // Auto-scroll to bottom
+      logContent.scrollTop = logContent.scrollHeight;
+    }
 
-// Add startup logs
-setTimeout(() => {
-  addLog('jit', '💚 JIT Liquidity Bot initialized (Ethical MEV)');
-  addLog('poly', '🎯 Polygon Scalper Bot initialized');
-  addLog('liquidation', '💸 Liquidation Bot initialized');
-  addLog('flashLoan', '⚡ Flash Loan Bot initialized');
-  addLog('mev', '🔍 MEV Bot initialized');
-  addLog('yield', '🌾 Yield Farming Bot initialized');
-  addLog('arbitrage', '💱 Arbitrage Bot initialized');
-  addLog('flashLiquidation', '⚡ Flash Liquidation Bot initialized (Zero Capital Required)');
-}, 1000);
-</script>
+    // Fetch logs periodically
+    setInterval(() => {
+      if (currentLogBot) {
+        fetchLogs(currentLogBot);
+      }
+    }, 10000); // Every 10 seconds
+
+    // Auto-refresh data every 5 seconds
+    setInterval(fetchAllData, 5000);
+
+    // Initialize
+    connectWebSocket();
+    fetchAllData();
+    fetchLogs('all');
+  </script>
 </body>
 </html>
-
-

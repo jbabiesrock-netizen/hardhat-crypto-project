@@ -20,17 +20,22 @@ tasks:
         echo "Bots already running!"
       fi
       
+      # Start keepalive service
+      ./start-keepalive.sh
+      
       # Show status
       ./bot-manager.sh status
       
       # Keep terminal open
       echo ""
       echo "✅ Bots are running!"
+      echo "✅ Keepalive service active!"
       echo ""
       echo "Quick commands:"
       echo "  ./bot-manager.sh status   - Check status"
       echo "  ./bot-manager.sh stats    - See profits"
       echo "  ./bot-manager.sh logs     - Watch activity"
+      echo "  pm2 logs keepalive        - Check keepalive"
       echo ""
       
       # Keep alive

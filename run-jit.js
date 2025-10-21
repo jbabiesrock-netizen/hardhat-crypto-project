@@ -4,10 +4,18 @@ const { JITLiquidityBot } = require('./bots/jit-liquidity-bot');
 console.log('🚀 Starting JIT Liquidity Bot on Polygon Mainnet...\n');
 console.log('💚 Ethical MEV - Providing liquidity for large swaps\n');
 
+// Use public RPC for JIT bot to avoid rate limits on main RPC
+const JIT_PUBLIC_RPC = process.env.JIT_PUBLIC_RPC || 'https://polygon-rpc.com';
+const JIT_PUBLIC_WS = process.env.JIT_PUBLIC_WS || 'wss://polygon-bor-rpc.publicnode.com';
+
+console.log('🌐 Using dedicated public RPC for JIT bot');
+console.log(`   HTTP: ${JIT_PUBLIC_RPC}`);
+console.log(`   WS: ${JIT_PUBLIC_WS}\n`);
+
 const bot = new JITLiquidityBot({
   privateKey: process.env.PRIVATE_KEY,
-  rpcUrl: process.env.POLYGON_RPC_URL,
-  wsUrl: process.env.POLYGON_WS_URL
+  rpcUrl: JIT_PUBLIC_RPC,
+  wsUrl: JIT_PUBLIC_WS
 });
 
 // Log events
