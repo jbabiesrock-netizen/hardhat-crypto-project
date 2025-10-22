@@ -18,6 +18,7 @@ NC='\033[0m' # No Color
 declare -A BOTS=(
     ["jit"]="run-jit.js"
     ["arbitrage"]="run-arbitrage.js"
+    ["arbitrage-optimized"]="run-arbitrage-optimized.js"
     ["yield"]="run-yield.js"
     ["flash-liquidation"]="run-flash-liquidation.js"
     ["dashboard"]="dashboard-server.js"

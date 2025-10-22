@@ -532,6 +532,7 @@
       <div class="log-controls">
         <button class="log-btn active" onclick="switchLog('all')">ALL</button>
         <button class="log-btn" onclick="switchLog('arbitrage')">ARBITRAGE</button>
+        <button class="log-btn" onclick="switchLog('arbitrage-optimized')">OPTIMIZED</button>
         <button class="log-btn" onclick="switchLog('jit')">JIT</button>
         <button class="log-btn" onclick="switchLog('flash-liquidation')">LIQUIDATION</button>
         <button class="log-btn" onclick="clearLogs()">CLEAR</button>
@@ -681,6 +682,7 @@
         
         const botConfigs = {
           'arbitrage': { name: '💱 Arbitrage Bot', color: '#00ffff' },
+          'arbitrage-optimized': { name: '⚡ Optimized Arbitrage', color: '#ff00ff' },
           'jit': { name: '💚 JIT Liquidity', color: '#00ff00' },
           'flash-liquidation': { name: '⚡ Flash Liquidation', color: '#ffff00' },
           'yield': { name: '🌾 Yield Farming', color: '#ff00ff' },

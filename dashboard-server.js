@@ -199,6 +199,7 @@ app.get('/api/logs/:bot', (req, res) => {
     const botNameMap = {
       'jit': 'jit',
       'arbitrage': 'arbitrage',
+      'arbitrage-optimized': 'arbitrage-optimized',  // ⭐ ADDED
       'yield': 'yield',
       'flash-liquidation': 'flash-liquidation',
       'liquidation': 'flash-liquidation',
@@ -270,6 +271,7 @@ app.post('/api/bot/:action/:name', (req, res) => {
     const botNameMap = {
       'jit': { pm2Name: 'jit', runFile: 'run-jit.js' },
       'arbitrage': { pm2Name: 'arbitrage', runFile: 'run-arbitrage.js' },
+      'arbitrage-optimized': { pm2Name: 'arbitrage-optimized', runFile: 'run-arbitrage-optimized.js' },  // ⭐ ADDED
       'yield': { pm2Name: 'yield', runFile: 'run-yield.js' },
       'flash-liquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
       'liquidation': { pm2Name: 'flash-liquidation', runFile: 'run-flash-liquidation.js' },
