@@ -199,28 +199,69 @@ class ArbitrageBot extends EventEmitter {
     this.emit('log', '🔍 Scanning for arbitrage opportunities...');
     
     try {
-      // Check balance
+      // Check MATIC balance for gas
       const balance = await this.getCachedBalance();
       const balanceMatic = parseFloat(ethers.utils.formatEther(balance));
       
       if (balance.lt(this.gasReserve)) {
-        this.emit('log', `⚠️ Low balance: ${balanceMatic.toFixed(4)} MATIC (need ${ethers.utils.formatEther(this.gasReserve)} reserve)`);
+        this.emit('log', `⚠️ Low MATIC: ${balanceMatic.toFixed(4)} (need ${ethers.utils.formatEther(this.gasReserve)} for gas)`);
         return;
       }
       
-      const availableForTrade = balance.sub(this.gasReserve);
-      const tradeSize = availableForTrade.lt(this.maxTradeSize) ? availableForTrade : this.maxTradeSize;
-      const tradeSizeMatic = parseFloat(ethers.utils.formatEther(tradeSize));
-      
-      if (tradeSize < ethers.utils.parseEther('0.01')) {
-        this.emit('log', `⚠️ Insufficient balance for trades`);
-        return;
+      // Check USDC balance for trading
+      let usdcBalance = 0n;
+      let usdcFormatted = 0;
+      try {
+        const usdcContract = new ethers.Contract(
+          this.tokens.USDC,
+          ['function balanceOf(address) view returns (uint256)'],
+          this.provider
+        );
+        usdcBalance = await usdcContract.balanceOf(this.wallet.address);
+        usdcFormatted = parseFloat(ethers.utils.formatUnits(usdcBalance, 6));
+        this.emit('log', `💵 USDC balance: ${usdcFormatted.toFixed(2)} USDC`);
+      } catch (e) {
+        this.emit('log', `⚠️ Could not check USDC balance: ${e.message}`);
       }
       
-      this.emit('log', `💰 Trade size: ${tradeSizeMatic.toFixed(4)} MATIC`);
+      // Prefer USDC trading if available
+      let tradeSize, tradeSizeFormatted, baseToken;
+      if (usdcBalance > ethers.utils.parseUnits('1', 6)) {
+        // Trade with USDC
+        tradeSize = usdcBalance.mul(80).div(100); // Use 80% of USDC
+        tradeSizeFormatted = parseFloat(ethers.utils.formatUnits(tradeSize, 6));
+        baseToken = 'USDC';
+        this.emit('log', `💰 Trading with USDC: ${tradeSizeFormatted.toFixed(2)} USDC`);
+      } else {
+        // Fall back to MATIC
+        const availableForTrade = balance.sub(this.gasReserve);
+        tradeSize = availableForTrade.lt(this.maxTradeSize) ? availableForTrade : this.maxTradeSize;
+        tradeSizeFormatted = parseFloat(ethers.utils.formatEther(tradeSize));
+        baseToken = 'MATIC';
+        
+        if (tradeSize < ethers.utils.parseEther('0.01')) {
+          this.emit('log', `⚠️ Insufficient balance for trades`);
+          return;
+        }
+        
+        this.emit('log', `💰 Trading with MATIC: ${tradeSizeFormatted.toFixed(4)} MATIC`);
+      }
       
-      // Scan each trading pair
-      for (const pair of this.tradingPairs) {
+      // Filter trading pairs based on base token
+      const relevantPairs = this.tradingPairs.filter(pair => {
+        if (baseToken === 'USDC') {
+          // For USDC, look for pairs where USDC is tokenIn or tokenOut
+          return pair.tokenIn === this.tokens.USDC || pair.tokenOut === this.tokens.USDC;
+        } else {
+          // For MATIC, look for WMATIC pairs
+          return pair.tokenIn === this.tokens.WMATIC || pair.tokenOut === this.tokens.WMATIC;
+        }
+      });
+      
+      this.emit('log', `📊 Scanning ${relevantPairs.length} ${baseToken} pairs...`);
+      
+      // Scan each relevant trading pair
+      for (const pair of relevantPairs) {
         const quotes = await this.getAllQuotes(pair.tokenIn, pair.tokenOut, tradeSize);
         
         if (quotes.length < 2) continue;

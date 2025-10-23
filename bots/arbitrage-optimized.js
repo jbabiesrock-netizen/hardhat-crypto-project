@@ -619,15 +619,44 @@ class OptimizedArbitrageBot extends EventEmitter {
         return;
       }
       
-      const availableForTrade = balance - this.gasReserve;
-      const tradeSize = availableForTrade < this.maxTradeSize ? availableForTrade : this.maxTradeSize;
-      
-      if (tradeSize < ethers.utils.parseEther('0.01')) {
-        this.emit('log', `⚠️ Insufficient balance for trades`);
-        return;
+      // Check USDC balance for trading
+      let usdcBalance = 0n;
+      let usdcFormatted = 0;
+      try {
+        const usdcContract = new ethers.Contract(
+          this.networkConfig.tokens.USDC,
+          ['function balanceOf(address) view returns (uint256)'],
+          this.provider
+        );
+        usdcBalance = await usdcContract.balanceOf(this.wallet.address);
+        usdcFormatted = parseFloat(ethers.utils.formatUnits(usdcBalance, 6));
+        this.emit('log', `💵 USDC balance: ${usdcFormatted.toFixed(2)} USDC`);
+      } catch (e) {
+        this.emit('log', `⚠️ Could not check USDC balance: ${e.message}`);
       }
       
-      this.emit('log', `💰 Trade size: ${ethers.utils.formatEther(tradeSize)} ${this.networkConfig.nativeCurrency}`);
+      // Prefer USDC trading if available
+      let tradeSize, tradeSizeFormatted, baseToken;
+      if (usdcBalance > ethers.utils.parseUnits('1', 6)) {
+        // Trade with USDC
+        tradeSize = usdcBalance.mul(80).div(100); // Use 80% of USDC
+        tradeSizeFormatted = parseFloat(ethers.utils.formatUnits(tradeSize, 6));
+        baseToken = 'USDC';
+        this.emit('log', `💰 Trading with USDC: ${tradeSizeFormatted.toFixed(2)} USDC`);
+      } else {
+        // Fall back to native token
+        const availableForTrade = balance.sub(this.gasReserve);
+        tradeSize = availableForTrade.lt(this.maxTradeSize) ? availableForTrade : this.maxTradeSize;
+        tradeSizeFormatted = parseFloat(ethers.utils.formatEther(tradeSize));
+        baseToken = this.networkConfig.nativeCurrency;
+        
+        if (tradeSize.lt(ethers.utils.parseEther('0.01'))) {
+          this.emit('log', `⚠️ Insufficient balance for trades`);
+          return;
+        }
+        
+        this.emit('log', `💰 Trading with ${baseToken}: ${tradeSizeFormatted.toFixed(4)}`);
+      }
       
       // Scan pairs in parallel batches
       const batchSize = 5;
