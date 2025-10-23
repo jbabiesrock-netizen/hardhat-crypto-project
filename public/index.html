@@ -553,7 +553,7 @@
   <!-- Header -->
   <div class="header">
     <h1>🤖 J's Bots Dashboard</h1>
-    <div class="subtitle">MULTI-CHAIN • POLYGON + ARBITRUM • REAL-TIME MONITORING</div>
+    <div class="subtitle">MULTI-CHAIN • ETHEREUM + POLYGON + ARBITRUM • REAL-TIME MONITORING</div>
   </div>
 
   <!-- Main Dashboard Grid -->
@@ -775,11 +775,21 @@
         const balanceGrid = document.getElementById('balanceGrid');
         balanceGrid.innerHTML = '';
         
+        // Ethereum mainnet balances
+        const ethereumBalances = [
+          { label: '⚪ ETH', value: parseFloat(data.ethereum?.ETH || 0), decimals: 6 },
+          { label: '⚪ USDC', value: parseFloat(data.ethereum?.USDC || 0), decimals: 2 },
+          { label: '⚪ WETH', value: parseFloat(data.ethereum?.WETH || 0), decimals: 6 }
+        ];
+        
         // Polygon balances
         const polygonBalances = [
           { label: '🟣 MATIC', value: parseFloat(data.polygon?.MATIC || 0), decimals: 4 },
+          { label: '🟣 USDC', value: parseFloat(data.polygon?.USDC || 0), decimals: 2 },
+          { label: '🟣 USDC.e', value: parseFloat(data.polygon?.['USDC.e'] || 0), decimals: 2 },
           { label: '🟣 WETH', value: parseFloat(data.polygon?.WETH || 0), decimals: 6 },
-          { label: '🟣 USDC', value: parseFloat(data.polygon?.USDC || 0), decimals: 2 }
+          { label: '🟣 WMATIC', value: parseFloat(data.polygon?.WMATIC || 0), decimals: 6 },
+          { label: '🟣 AUSDC', value: parseFloat(data.polygon?.AUSDC || 0), decimals: 6 }
         ];
         
         // Arbitrum balances
@@ -789,7 +799,7 @@
           { label: '🔵 ARB', value: parseFloat(data.arbitrum?.ARB || 0), decimals: 2 }
         ];
         
-        const balances = [...polygonBalances, ...arbitrumBalances];
+        const balances = [...ethereumBalances, ...polygonBalances, ...arbitrumBalances];
         
         balances.forEach(({ label, value, decimals }) => {
           if (value > 0) {

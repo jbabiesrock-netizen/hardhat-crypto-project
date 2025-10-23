@@ -73,10 +73,12 @@ app.get('/api/balances', async (req, res) => {
     const walletAddress = process.env.WALLET_ADDRESS;
     
     const tokens = {
-      USDC: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+      USDC: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174', // Native USDC (old)
+      'USDC.e': '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', // Bridged USDC (new)
       USDT: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F',
       WETH: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619',
-      WMATIC: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270'
+      WMATIC: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
+      AUSDC: '0x625E7708f30cA75bfd92586e17077590C60eb4cD' // Aave USDC
     };
     
     const balances = {
@@ -84,7 +86,8 @@ app.get('/api/balances', async (req, res) => {
       polygon: {
         MATIC: ethers.utils.formatEther(await provider.getBalance(walletAddress))
       },
-      arbitrum: {}
+      arbitrum: {},
+      ethereum: {}
     };
     
     // Get Polygon token balances
@@ -135,6 +138,39 @@ app.get('/api/balances', async (req, res) => {
     } catch (e) {
       console.error('Arbitrum balance error:', e.message);
       balances.arbitrum.ETH = '0';
+    }
+    
+    // Get Ethereum mainnet balances
+    try {
+      const ethereumRpc = process.env.ETHEREUM_RPC_URL || 'https://eth.llamarpc.com';
+      const ethereumProvider = new ethers.providers.JsonRpcProvider(ethereumRpc);
+      
+      balances.ethereum.ETH = ethers.utils.formatEther(await ethereumProvider.getBalance(walletAddress));
+      
+      // Ethereum tokens
+      const ethTokens = {
+        USDC: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        USDT: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+        WETH: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
+      };
+      
+      for (const [name, address] of Object.entries(ethTokens)) {
+        try {
+          const contract = new ethers.Contract(
+            address,
+            ['function balanceOf(address) view returns (uint256)', 'function decimals() view returns (uint8)'],
+            ethereumProvider
+          );
+          const balance = await contract.balanceOf(walletAddress);
+          const decimals = await contract.decimals();
+          balances.ethereum[name] = ethers.utils.formatUnits(balance, decimals);
+        } catch (e) {
+          balances.ethereum[name] = '0';
+        }
+      }
+    } catch (e) {
+      console.error('Ethereum balance error:', e.message);
+      balances.ethereum.ETH = '0';
     }
     
     res.json(balances);
