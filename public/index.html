@@ -106,10 +106,16 @@
     /* Main Grid */
     .dashboard-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 20px;
       max-width: 1400px;
       margin: 0 auto;
+    }
+    
+    @media (max-width: 768px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
     }
     
     /* Card Styles */
@@ -151,6 +157,14 @@
     .card.magenta { border-color: #ff00ff; }
     .card.green { border-color: #00ff00; }
     .card.yellow { border-color: #ffff00; }
+    
+    .card.wallet-card {
+      min-height: 400px;
+    }
+    
+    .card.stats-card {
+      min-height: 400px;
+    }
     
     .card-title {
       font-size: 1.3em;
@@ -546,7 +560,7 @@
   <div class="dashboard-grid">
     
     <!-- Wallet Card -->
-    <div class="card cyan">
+    <div class="card cyan wallet-card">
       <div class="card-title">💰 WALLET</div>
       <div class="wallet-address">
         <div class="wallet-address-text" id="walletAddress">Loading...</div>
@@ -558,7 +572,7 @@
     </div>
 
     <!-- Stats Card -->
-    <div class="card magenta">
+    <div class="card magenta stats-card">
       <div class="card-title">📊 STATS</div>
       <div class="stat-grid">
         <div class="stat-box">
