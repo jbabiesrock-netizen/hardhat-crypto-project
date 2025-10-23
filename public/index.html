@@ -360,6 +360,23 @@
       overflow-y: auto;
     }
     
+    /* Individual bot log sections */
+    .log-viewer:has(#logContent-arbitrage) {
+      border-color: #00ffff;
+    }
+    
+    .log-viewer:has(#logContent-jit) {
+      border-color: #00ff00;
+    }
+    
+    .log-viewer:has(#logContent-flash-liquidation) {
+      border-color: #ffff00;
+    }
+    
+    .log-viewer:has(#logContent-yield) {
+      border-color: #ff00ff;
+    }
+    
     .log-header {
       display: flex;
       justify-content: space-between;
@@ -525,21 +542,64 @@
 
   </div>
 
-  <!-- Live Logs -->
-  <div class="log-viewer" style="max-width: 1400px; margin: 20px auto 0;">
-    <div class="log-header">
-      <div class="log-title">📜 LIVE LOGS</div>
-      <div class="log-controls">
-        <button class="log-btn active" onclick="switchLog('all')">ALL</button>
-        <button class="log-btn" onclick="switchLog('arbitrage')">ARBITRAGE</button>
-        <button class="log-btn" onclick="switchLog('arbitrage-optimized')">OPTIMIZED</button>
-        <button class="log-btn" onclick="switchLog('jit')">JIT</button>
-        <button class="log-btn" onclick="switchLog('flash-liquidation')">LIQUIDATION</button>
-        <button class="log-btn" onclick="clearLogs()">CLEAR</button>
+  <!-- Individual Bot Logs -->
+  <div style="max-width: 1400px; margin: 20px auto 0;">
+    <h2 style="color: #00ffff; text-align: center; margin-bottom: 20px;">📜 INDIVIDUAL BOT LOGS</h2>
+    
+    <!-- Arbitrage Bot Logs -->
+    <div class="log-viewer" style="margin-bottom: 20px;">
+      <div class="log-header">
+        <div class="log-title" style="color: #00ffff; text-shadow: 0 0 10px #00ffff;">💱 Arbitrage Bot</div>
+        <div class="log-controls">
+          <button class="log-btn" onclick="refreshBotLogs('arbitrage')">🔄 REFRESH</button>
+          <button class="log-btn" onclick="clearBotLogs('arbitrage')">CLEAR</button>
+        </div>
+      </div>
+      <div class="log-content" id="logContent-arbitrage" style="max-height: 300px;">
+        <div class="log-line info">Loading logs...</div>
       </div>
     </div>
-    <div class="log-content" id="logContent">
-      <div class="log-line info">Connecting to log stream...</div>
+
+    <!-- JIT Bot Logs -->
+    <div class="log-viewer" style="margin-bottom: 20px;">
+      <div class="log-header">
+        <div class="log-title" style="color: #00ff00; text-shadow: 0 0 10px #00ff00;">💚 JIT Liquidity Bot</div>
+        <div class="log-controls">
+          <button class="log-btn" onclick="refreshBotLogs('jit')">🔄 REFRESH</button>
+          <button class="log-btn" onclick="clearBotLogs('jit')">CLEAR</button>
+        </div>
+      </div>
+      <div class="log-content" id="logContent-jit" style="max-height: 300px;">
+        <div class="log-line info">Loading logs...</div>
+      </div>
+    </div>
+
+    <!-- Flash Liquidation Bot Logs -->
+    <div class="log-viewer" style="margin-bottom: 20px;">
+      <div class="log-header">
+        <div class="log-title" style="color: #ffff00; text-shadow: 0 0 10px #ffff00;">⚡ Flash Liquidation Bot</div>
+        <div class="log-controls">
+          <button class="log-btn" onclick="refreshBotLogs('flash-liquidation')">🔄 REFRESH</button>
+          <button class="log-btn" onclick="clearBotLogs('flash-liquidation')">CLEAR</button>
+        </div>
+      </div>
+      <div class="log-content" id="logContent-flash-liquidation" style="max-height: 300px;">
+        <div class="log-line info">Loading logs...</div>
+      </div>
+    </div>
+
+    <!-- Yield Bot Logs -->
+    <div class="log-viewer" style="margin-bottom: 20px;">
+      <div class="log-header">
+        <div class="log-title" style="color: #ff00ff; text-shadow: 0 0 10px #ff00ff;">🌾 Yield Farming Bot</div>
+        <div class="log-controls">
+          <button class="log-btn" onclick="refreshBotLogs('yield')">🔄 REFRESH</button>
+          <button class="log-btn" onclick="clearBotLogs('yield')">CLEAR</button>
+        </div>
+      </div>
+      <div class="log-content" id="logContent-yield" style="max-height: 300px;">
+        <div class="log-line info">Loading logs...</div>
+      </div>
     </div>
   </div>
 
@@ -747,56 +807,51 @@
     // Log management
     let currentLogBot = 'all';
     let logLines = [];
-    const maxLogLines = 100;
+    const maxLogLines = 50;
+    const botLogCache = {};
 
-    // Switch log view
-    function switchLog(botName) {
-      currentLogBot = botName;
-      
-      // Update button states
-      document.querySelectorAll('.log-btn').forEach(btn => {
-        btn.classList.remove('active');
-      });
-      event.target.classList.add('active');
-      
-      // Fetch logs for selected bot
-      fetchLogs(botName);
-    }
-
-    // Clear logs
-    function clearLogs() {
-      logLines = [];
-      document.getElementById('logContent').innerHTML = '<div class="log-line info">Logs cleared</div>';
-    }
-
-    // Fetch logs
-    async function fetchLogs(botName) {
+    // Refresh individual bot logs
+    async function refreshBotLogs(botName) {
       try {
-        const bot = botName === 'all' ? 'arbitrage' : botName;
-        const response = await fetch(`/api/logs/${bot}?lines=50`);
+        const response = await fetch(`/api/logs/${botName}?lines=50`);
         const data = await response.json();
         
         if (data.logs && data.logs.length > 0) {
-          displayLogs(data.logs);
+          botLogCache[botName] = data.logs;
+          displayBotLogs(botName, data.logs);
+        } else {
+          displayBotLogs(botName, [`No logs available for ${botName}`]);
         }
       } catch (error) {
-        console.error('Error fetching logs:', error);
+        console.error(`Error fetching logs for ${botName}:`, error);
+        displayBotLogs(botName, [`Error loading logs: ${error.message}`]);
       }
     }
 
-    // Display logs
-    function displayLogs(logs) {
-      const logContent = document.getElementById('logContent');
+    // Clear individual bot logs
+    function clearBotLogs(botName) {
+      botLogCache[botName] = [];
+      const logContent = document.getElementById(`logContent-${botName}`);
+      if (logContent) {
+        logContent.innerHTML = '<div class="log-line info">Logs cleared</div>';
+      }
+    }
+
+    // Display logs for specific bot
+    function displayBotLogs(botName, logs) {
+      const logContent = document.getElementById(`logContent-${botName}`);
+      if (!logContent) return;
+      
       logContent.innerHTML = '';
       
-      logs.slice(-50).forEach(log => {
+      logs.slice(-maxLogLines).forEach(log => {
         const line = document.createElement('div');
         line.className = 'log-line';
         
         // Determine log type
-        if (log.includes('✅') || log.includes('online') || log.includes('success')) {
+        if (log.includes('✅') || log.includes('online') || log.includes('success') || log.includes('SUCCESSFUL')) {
           line.classList.add('success');
-        } else if (log.includes('❌') || log.includes('error') || log.includes('Error')) {
+        } else if (log.includes('❌') || log.includes('error') || log.includes('Error') || log.includes('failed')) {
           line.classList.add('error');
         } else if (log.includes('⚠️') || log.includes('warning') || log.includes('Warning')) {
           line.classList.add('warning');
@@ -861,10 +916,25 @@
     // Auto-refresh data every 5 seconds
     setInterval(fetchAllData, 5000);
 
+    // Initialize individual bot logs
+    function initializeBotLogs() {
+      const bots = ['arbitrage', 'jit', 'flash-liquidation', 'yield'];
+      bots.forEach(bot => refreshBotLogs(bot));
+    }
+
+    // Auto-refresh logs every 10 seconds
+    function startLogAutoRefresh() {
+      setInterval(() => {
+        const bots = ['arbitrage', 'jit', 'flash-liquidation', 'yield'];
+        bots.forEach(bot => refreshBotLogs(bot));
+      }, 10000); // 10 seconds
+    }
+
     // Initialize
     connectWebSocket();
     fetchAllData();
-    fetchLogs('all');
+    initializeBotLogs();
+    startLogAutoRefresh();
   </script>
 </body>
 </html>
