@@ -195,8 +195,22 @@ class StatsManager {
       
       stats.lastUpdated = new Date().toISOString();
       
+      // Validate stats object before writing
+      if (!stats || typeof stats !== 'object') {
+        console.error('[StatsManager] Invalid stats object');
+        return;
+      }
+      
+      const statsJson = JSON.stringify(stats, null, 2);
+      
+      // Don't write empty or invalid JSON
+      if (!statsJson || statsJson.length < 10) {
+        console.error('[StatsManager] Stats JSON too short or empty');
+        return;
+      }
+      
       // Direct write (no temp file)
-      fs.writeFileSync(this.statsFile, JSON.stringify(stats, null, 2));
+      fs.writeFileSync(this.statsFile, statsJson);
     } catch (error) {
       console.error('[StatsManager] Write error:', error.message);
     }

@@ -23,8 +23,8 @@ module.exports = {
       exec_mode: 'fork',
       watch: false,
       max_memory_restart: '500M',
-      autorestart: true,
-      max_restarts: 100,
+      autorestart: false, // Disabled - needs more funds
+      max_restarts: 0,
       min_uptime: '10s',
       restart_delay: 5000
     },

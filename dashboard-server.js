@@ -186,7 +186,25 @@ app.get('/api/stats', (req, res) => {
     const statsPath = path.join(__dirname, 'logs', 'bot-stats.json');
     
     if (fs.existsSync(statsPath)) {
-      const stats = JSON.parse(fs.readFileSync(statsPath, 'utf8'));
+      const fileContent = fs.readFileSync(statsPath, 'utf8');
+      
+      // Check if file is empty or invalid
+      if (!fileContent || fileContent.trim().length === 0) {
+        // Return default stats for empty file
+        return res.json({
+          lastUpdated: new Date().toISOString(),
+          bots: {},
+          aggregated: {
+            totalProfit: 0,
+            totalScans: 0,
+            successfulTrades: 0,
+            totalLiquidations: 0,
+            gasSpent: 0
+          }
+        });
+      }
+      
+      const stats = JSON.parse(fileContent);
       res.json(stats);
     } else {
       // Return empty stats if file doesn't exist yet
@@ -203,8 +221,18 @@ app.get('/api/stats', (req, res) => {
       });
     }
   } catch (error) {
-    console.error('Stats error:', error.message);
-    res.status(500).json({ error: error.message });
+    // Silently return default stats on error (don't spam logs)
+    res.json({
+      lastUpdated: new Date().toISOString(),
+      bots: {},
+      aggregated: {
+        totalProfit: 0,
+        totalScans: 0,
+        successfulTrades: 0,
+        totalLiquidations: 0,
+        gasSpent: 0
+      }
+    });
   }
 });
 
