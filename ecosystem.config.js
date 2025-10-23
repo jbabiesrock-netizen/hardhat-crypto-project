@@ -63,6 +63,30 @@ module.exports = {
       max_restarts: 100,
       min_uptime: '10s',
       restart_delay: 5000
+    },
+    {
+      name: 'arbitrage-arbitrum',
+      script: './run-arbitrage-arbitrum.js',
+      instances: 1,
+      exec_mode: 'fork',
+      watch: false,
+      max_memory_restart: '500M',
+      autorestart: true,
+      max_restarts: 100,
+      min_uptime: '10s',
+      restart_delay: 5000
+    },
+    {
+      name: 'liquidation-arbitrum',
+      script: './run-flash-liquidation-arbitrum.js',
+      instances: 1,
+      exec_mode: 'fork',
+      watch: false,
+      max_memory_restart: '500M',
+      autorestart: true,
+      max_restarts: 100,
+      min_uptime: '10s',
+      restart_delay: 5000
     }
   ]
 };

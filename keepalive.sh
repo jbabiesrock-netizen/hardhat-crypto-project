@@ -6,7 +6,7 @@
 echo "🔄 Starting keepalive service..."
 
 # Expected bots (update this list as needed)
-EXPECTED_BOTS=("dashboard" "yield" "arbitrage" "jit" "flash-liquidation")
+EXPECTED_BOTS=("dashboard" "yield" "arbitrage" "jit" "flash-liquidation" "arbitrage-arbitrum" "liquidation-arbitrum")
 
 # Function to check if bots are running (excluding keepalive itself)
 check_bots() {
