@@ -34,25 +34,64 @@ class JITLiquidityBot extends EventEmitter {
       avgHoldTime: 0
     };
     this.targetPools = [
+      // Top Polygon Uniswap V3 pools by volume
       {
         address: '0x45dDa9cb7c25131DF268515131f647d726f50608', // WETH-USDC 0.3%
-        token0: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', // WETH (Polygon)
+        token0: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', // WETH
         token1: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174', // USDC
         fee: 3000,
         decimals0: 18,
         decimals1: 6
       },
       {
-        address: '0x0e44cEb592AcFC5D3F09D996302eB4C499ff8c10', // WMATIC-USDC 0.05%
+        address: '0xa374094527e1673a86de625aa59517c5de346d32', // WMATIC-USDC 0.05%
         token0: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', // WMATIC
         token1: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174', // USDC
         fee: 500,
+        decimals0: 18,
+        decimals1: 6
+      },
+      {
+        address: '0x0e44cEb592AcFC5D3F09D996302eB4C499ff8c10', // WMATIC-USDC 0.3%
+        token0: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', // WMATIC
+        token1: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174', // USDC
+        fee: 3000,
+        decimals0: 18,
+        decimals1: 6
+      },
+      {
+        address: '0x86f1d8390222a3691c28938ec7404a1661e618e0', // WMATIC-WETH 0.3%
+        token0: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', // WMATIC
+        token1: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', // WETH
+        fee: 3000,
+        decimals0: 18,
+        decimals1: 18
+      },
+      {
+        address: '0x50eaedb835021e4a108b7290636d62e9765cc6d7', // WBTC-WETH 0.3%
+        token0: '0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6', // WBTC
+        token1: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619', // WETH
+        fee: 3000,
+        decimals0: 8,
+        decimals1: 18
+      },
+      {
+        address: '0x9b08288c3be4f62bbf8d1c20ac9c5e6f9467d8b7', // WMATIC-USDT 0.3%
+        token0: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270', // WMATIC
+        token1: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', // USDT
+        fee: 3000,
         decimals0: 18,
         decimals1: 6
       }
     ];
     this.activePositions = new Map();
     this.emit('log', '✅ JIT Liquidity Bot initialized (Ethical MEV)');
+    this.emit('log', `📊 Monitoring ${this.targetPools.length} pools:`);
+    this.targetPools.forEach((pool, i) => {
+      const token0Short = pool.token0.substring(0, 10);
+      const token1Short = pool.token1.substring(0, 10);
+      this.emit('log', `   ${i+1}. ${pool.address.substring(0, 10)}... (${token0Short}.../${token1Short}... ${pool.fee/10000}%)`);
+    });
   }
 
   async monitorPendingSwaps() {
@@ -98,7 +137,10 @@ class JITLiquidityBot extends EventEmitter {
     );
 
     if (!targetPool) {
-      this.emit('log', `⚠️ No matching pool for swap ${txHash}`);
+      // Log swap details for debugging
+      const tokenInShort = swapParams.tokenIn.substring(0, 10);
+      const tokenOutShort = swapParams.tokenOut.substring(0, 10);
+      this.emit('log', `⚠️ No matching pool: ${tokenInShort}...→${tokenOutShort}... fee:${swapParams.fee} (${txHash.substring(0, 10)}...)`);
       return;
     }
 
@@ -345,6 +387,14 @@ class JITLiquidityBot extends EventEmitter {
         this.emit('log', '⚠️ Warning: Low balance. Need at least 1 MATIC for gas + liquidity');
         this.stats.addLog('⚠️ Warning: Low balance');
       }
+      
+      // Log monitored pools
+      this.emit('log', `📊 Monitoring ${this.targetPools.length} Uniswap V3 pools`);
+      this.targetPools.forEach((pool, i) => {
+        const token0Short = pool.token0.substring(2, 8);
+        const token1Short = pool.token1.substring(2, 8);
+        this.emit('log', `   ${i+1}. Pool ${pool.address.substring(2, 8)}... (0x${token0Short}.../0x${token1Short}... ${pool.fee/10000}%)`);
+      });
       
       await this.monitorPendingSwaps();
       this.emit('log', '✅ Bot started successfully');
