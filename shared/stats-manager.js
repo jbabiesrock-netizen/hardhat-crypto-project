@@ -188,25 +188,17 @@ class StatsManager {
   
   writeStats(stats) {
     try {
-      stats.lastUpdated = new Date().toISOString();
-      const tempFile = this.statsFile + '.tmp';
-      
-      // Write to temp file first (atomic operation)
-      fs.writeFileSync(tempFile, JSON.stringify(stats, null, 2));
-      
-      // Rename temp file to actual file (atomic on most systems)
-      fs.renameSync(tempFile, this.statsFile);
-    } catch (error) {
-      console.error('Failed to write stats:', error.message);
-      // Clean up temp file if it exists
-      try {
-        const tempFile = this.statsFile + '.tmp';
-        if (fs.existsSync(tempFile)) {
-          fs.unlinkSync(tempFile);
-        }
-      } catch (e) {
-        // Ignore cleanup errors
+      // Ensure directory exists
+      if (!fs.existsSync(this.statsDir)) {
+        fs.mkdirSync(this.statsDir, { recursive: true });
       }
+      
+      stats.lastUpdated = new Date().toISOString();
+      
+      // Direct write (no temp file)
+      fs.writeFileSync(this.statsFile, JSON.stringify(stats, null, 2));
+    } catch (error) {
+      console.error('[StatsManager] Write error:', error.message);
     }
   }
   
