@@ -120,15 +120,18 @@ class YieldFarmingBot extends EventEmitter {
                 ? token1Info.balance.mul(80).div(100) 
                 : ethers.BigNumber.from(0);
               
-              // Minimum amounts to avoid failed transactions (roughly $0.10 worth)
-              const minAmount0 = pool.decimals0 === 18 ? ethers.utils.parseEther('0.0001') : ethers.utils.parseUnits('0.1', pool.decimals0);
-              const minAmount1 = pool.decimals1 === 18 ? ethers.utils.parseEther('0.0001') : ethers.utils.parseUnits('0.1', pool.decimals1);
+              // Minimum amounts to avoid failed transactions (roughly $1 worth each)
+              const minAmount0 = pool.decimals0 === 18 ? ethers.utils.parseEther('0.5') : ethers.utils.parseUnits('1', pool.decimals0);
+              const minAmount1 = pool.decimals1 === 18 ? ethers.utils.parseEther('0.5') : ethers.utils.parseUnits('1', pool.decimals1);
               
-              // Only deposit if amounts are above minimum thresholds
-              if ((amount0.gte(minAmount0) || amount0.isZero()) && (amount1.gte(minAmount1) || amount1.isZero()) && (amount0.gt(0) || amount1.gt(0))) {
+              // Only deposit if BOTH amounts are above minimum thresholds
+              if (amount0.gte(minAmount0) && amount1.gte(minAmount1)) {
                 await this.depositToPool(pool, amount0, amount1, currentAPY);
               } else {
-                this.emit('log', `⚠️ Skipping ${pool.token} - amounts too small (need ~$1 minimum per token)`);
+                const amount0Fmt = ethers.utils.formatUnits(amount0, pool.decimals0);
+                const amount1Fmt = ethers.utils.formatUnits(amount1, pool.decimals1);
+                this.emit('log', `⚠️ Skipping ${pool.token} - need at least $1 of each token`);
+                this.emit('log', `   Have: ${amount0Fmt} token0, ${amount1Fmt} token1`);
               }
             }
           }
