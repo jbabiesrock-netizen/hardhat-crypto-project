@@ -81,9 +81,13 @@ app.get('/api/balances', async (req, res) => {
     
     const balances = {
       address: walletAddress,
-      MATIC: ethers.utils.formatEther(await provider.getBalance(walletAddress))
+      polygon: {
+        MATIC: ethers.utils.formatEther(await provider.getBalance(walletAddress))
+      },
+      arbitrum: {}
     };
     
+    // Get Polygon token balances
     for (const [name, address] of Object.entries(tokens)) {
       try {
         const contract = new ethers.Contract(
@@ -93,10 +97,44 @@ app.get('/api/balances', async (req, res) => {
         );
         const balance = await contract.balanceOf(walletAddress);
         const decimals = await contract.decimals();
-        balances[name] = ethers.utils.formatUnits(balance, decimals);
+        balances.polygon[name] = ethers.utils.formatUnits(balance, decimals);
       } catch (e) {
-        balances[name] = '0';
+        balances.polygon[name] = '0';
       }
+    }
+    
+    // Get Arbitrum balances
+    try {
+      const arbitrumRpc = process.env.ARBITRUM_RPC_URL || 'https://arb1.arbitrum.io/rpc';
+      const arbitrumProvider = new ethers.providers.JsonRpcProvider(arbitrumRpc);
+      
+      balances.arbitrum.ETH = ethers.utils.formatEther(await arbitrumProvider.getBalance(walletAddress));
+      
+      // Arbitrum tokens
+      const arbTokens = {
+        USDC: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+        USDT: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9',
+        WETH: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1',
+        ARB: '0x912CE59144191C1204E64559FE8253a0e49E6548'
+      };
+      
+      for (const [name, address] of Object.entries(arbTokens)) {
+        try {
+          const contract = new ethers.Contract(
+            address,
+            ['function balanceOf(address) view returns (uint256)', 'function decimals() view returns (uint8)'],
+            arbitrumProvider
+          );
+          const balance = await contract.balanceOf(walletAddress);
+          const decimals = await contract.decimals();
+          balances.arbitrum[name] = ethers.utils.formatUnits(balance, decimals);
+        } catch (e) {
+          balances.arbitrum[name] = '0';
+        }
+      }
+    } catch (e) {
+      console.error('Arbitrum balance error:', e.message);
+      balances.arbitrum.ETH = '0';
     }
     
     res.json(balances);

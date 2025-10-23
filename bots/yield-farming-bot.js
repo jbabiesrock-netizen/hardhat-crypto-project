@@ -161,6 +161,31 @@ class YieldFarmingBot extends EventEmitter {
     try {
       this.emit('log', `📤 Attempting deposit to ${pool.token}...`);
       
+      // Check token balances first
+      const tokenAbi = [
+        'function balanceOf(address) view returns (uint256)',
+        'function approve(address spender, uint256 amount) external returns (bool)',
+        'function allowance(address owner, address spender) view returns (uint256)'
+      ];
+      
+      if (amount0.gt(0)) {
+        const token0Contract = new ethers.Contract(pool.token0, tokenAbi, this.wallet);
+        const balance0 = await token0Contract.balanceOf(this.wallet.address);
+        if (balance0.lt(amount0)) {
+          this.emit('log', `⚠️ Insufficient token0 balance. Have: ${ethers.utils.formatUnits(balance0, pool.decimals0)}, Need: ${ethers.utils.formatUnits(amount0, pool.decimals0)}`);
+          return;
+        }
+      }
+      
+      if (amount1.gt(0)) {
+        const token1Contract = new ethers.Contract(pool.token1, tokenAbi, this.wallet);
+        const balance1 = await token1Contract.balanceOf(this.wallet.address);
+        if (balance1.lt(amount1)) {
+          this.emit('log', `⚠️ Insufficient token1 balance. Have: ${ethers.utils.formatUnits(balance1, pool.decimals1)}, Need: ${ethers.utils.formatUnits(amount1, pool.decimals1)}`);
+          return;
+        }
+      }
+      
       const positionManagerAbi = [
         'function mint((address token0, address token1, uint24 fee, int24 tickLower, int24 tickUpper, uint256 amount0Desired, uint256 amount1Desired, uint256 amount0Min, uint256 amount1Min, address recipient, uint256 deadline)) external payable returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1)'
       ];
@@ -172,11 +197,6 @@ class YieldFarmingBot extends EventEmitter {
       );
 
       // Approve tokens first
-      const tokenAbi = [
-        'function approve(address spender, uint256 amount) external returns (bool)',
-        'function allowance(address owner, address spender) view returns (uint256)'
-      ];
-      
       if (amount0.gt(0)) {
         const token0Contract = new ethers.Contract(pool.token0, tokenAbi, this.wallet);
         const allowance0 = await token0Contract.allowance(this.wallet.address, this.positionManagerAddress);

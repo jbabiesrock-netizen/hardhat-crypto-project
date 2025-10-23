@@ -721,12 +721,21 @@
         const balanceGrid = document.getElementById('balanceGrid');
         balanceGrid.innerHTML = '';
         
-        // Only show non-zero balances
-        const balances = [
-          { label: 'MATIC', value: parseFloat(data.MATIC || 0), decimals: 4 },
-          { label: 'WETH', value: parseFloat(data.WETH || 0), decimals: 6 },
-          { label: 'WMATIC', value: parseFloat(data.WMATIC || 0), decimals: 6 }
+        // Polygon balances
+        const polygonBalances = [
+          { label: '🟣 MATIC', value: parseFloat(data.polygon?.MATIC || 0), decimals: 4 },
+          { label: '🟣 WETH', value: parseFloat(data.polygon?.WETH || 0), decimals: 6 },
+          { label: '🟣 USDC', value: parseFloat(data.polygon?.USDC || 0), decimals: 2 }
         ];
+        
+        // Arbitrum balances
+        const arbitrumBalances = [
+          { label: '🔵 ETH', value: parseFloat(data.arbitrum?.ETH || 0), decimals: 6 },
+          { label: '🔵 USDC', value: parseFloat(data.arbitrum?.USDC || 0), decimals: 2 },
+          { label: '🔵 ARB', value: parseFloat(data.arbitrum?.ARB || 0), decimals: 2 }
+        ];
+        
+        const balances = [...polygonBalances, ...arbitrumBalances];
         
         balances.forEach(({ label, value, decimals }) => {
           if (value > 0) {
