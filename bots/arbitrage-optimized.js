@@ -249,6 +249,13 @@ class OptimizedArbitrageBot extends EventEmitter {
       throw new Error(`Unsupported network: ${this.network}`);
     }
     
+    // Retry configuration
+    this.retryConfig = {
+      maxRetries: 3,
+      baseDelay: 2000, // 2 seconds
+      gasMultiplier: 1.2 // Increase gas by 20% per retry
+    };
+    
     // Multi-provider setup with fallbacks
     this.providers = this.networkConfig.rpcUrls
       .filter(url => url)
@@ -390,6 +397,49 @@ class OptimizedArbitrageBot extends EventEmitter {
   
   // ============================================================================
   // QUOTE FETCHING - PARALLEL & CACHED
+  // ============================================================================
+  // TRANSACTION RETRY LOGIC
+  // ============================================================================
+  async executeWithRetry(txFunction, description = 'Transaction') {
+    let lastError;
+    
+    for (let attempt = 0; attempt < this.retryConfig.maxRetries; attempt++) {
+      try {
+        const gasMultiplier = 1 + (attempt * (this.retryConfig.gasMultiplier - 1));
+        this.emit('log', `🔄 ${description} - Attempt ${attempt + 1}/${this.retryConfig.maxRetries} (gas: ${(gasMultiplier * 100).toFixed(0)}%)`);
+        
+        const result = await txFunction(gasMultiplier);
+        
+        if (attempt > 0) {
+          this.emit('log', `✅ ${description} succeeded on retry ${attempt + 1}`);
+        }
+        
+        return result;
+      } catch (error) {
+        lastError = error;
+        const errorMsg = error.message || error.toString();
+        
+        // Don't retry on certain errors
+        if (errorMsg.includes('insufficient funds') ||
+            errorMsg.includes('nonce') ||
+            errorMsg.includes('already known') ||
+            errorMsg.includes('replacement transaction underpriced')) {
+          this.emit('log', `❌ ${description} failed (non-retryable): ${errorMsg.substring(0, 100)}`);
+          throw error;
+        }
+        
+        if (attempt < this.retryConfig.maxRetries - 1) {
+          const delay = this.retryConfig.baseDelay * (attempt + 1);
+          this.emit('log', `⚠️ ${description} failed, retrying in ${delay}ms: ${errorMsg.substring(0, 100)}`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      }
+    }
+    
+    this.emit('log', `❌ ${description} failed after ${this.retryConfig.maxRetries} attempts`);
+    throw lastError;
+  }
+  
   // ============================================================================
   getCacheKey(dex, tokenIn, tokenOut, amountIn, feeTier = null) {
     return `${dex}-${tokenIn}-${tokenOut}-${amountIn.toString()}-${feeTier}`;
@@ -548,7 +598,7 @@ class OptimizedArbitrageBot extends EventEmitter {
       return (gasPrice * estimatedGas * multiplier) / 100n;
     } catch (error) {
       // Conservative fallback
-      return ethers.utils.parseEther('0.5');
+      return ethers.utils.parseEther('0.05');
     }
   }
   
@@ -706,58 +756,60 @@ class OptimizedArbitrageBot extends EventEmitter {
       
       const initialBalance = await this.getCachedBalance();
       
-      // STEP 1: Buy on cheaper DEX
+      // STEP 1: Buy on cheaper DEX (with retry logic)
       this.emit('log', `📤 Step 1: Buying on ${buyQuote.dex}...`);
       
-      let buyTx;
-      const gasPrice = await this.getGasPrice();
-      const gasSettings = {
-        maxFeePerGas: gasPrice,
-        maxPriorityFeePerGas: this.networkConfig.gasSettings.priorityFee,
-        gasLimit: 300000
-      };
-      
-      if (buyQuote.type === 'v3') {
-        const router = new ethers.Contract(buyQuote.router, ABIS.V3_ROUTER, execWallet);
-        const params = {
-          tokenIn: buyQuote.tokenIn,
-          tokenOut: buyQuote.tokenOut,
-          fee: buyQuote.feeTier,
-          recipient: execWallet.address,
-          deadline: Math.floor(Date.now() / 1000) + 300,
-          amountIn: tradeSize,
-          amountOutMinimum: (buyQuote.amountOut * 99n) / 100n, // 1% slippage
-          sqrtPriceLimitX96: 0
+      const buyTx = await this.executeWithRetry(async (gasMultiplier) => {
+        const gasPrice = await this.getGasPrice();
+        const adjustedGasPrice = (gasPrice * BigInt(Math.floor(gasMultiplier * 100))) / 100n;
+        const gasSettings = {
+          maxFeePerGas: adjustedGasPrice,
+          maxPriorityFeePerGas: this.networkConfig.gasSettings.priorityFee,
+          gasLimit: 300000
         };
         
-        const isNative = this.isNativeToken(buyQuote.tokenIn);
-        buyTx = await router.exactInputSingle(params, {
-          ...gasSettings,
-          value: isNative ? tradeSize : 0
-        });
-      } else if (buyQuote.type === 'v2') {
-        const router = new ethers.Contract(buyQuote.router, ABIS.V2_ROUTER, execWallet);
-        const minOut = (buyQuote.amountOut * 99n) / 100n;
-        
-        if (this.isNativeToken(buyQuote.tokenIn)) {
-          buyTx = await router.swapExactETHForTokens(
-            minOut,
-            buyQuote.path || [buyQuote.tokenIn, buyQuote.tokenOut],
-            execWallet.address,
-            Math.floor(Date.now() / 1000) + 300,
-            { ...gasSettings, value: tradeSize }
-          );
-        } else {
-          buyTx = await router.swapExactTokensForTokens(
-            tradeSize,
-            minOut,
-            buyQuote.path || [buyQuote.tokenIn, buyQuote.tokenOut],
-            execWallet.address,
-            Math.floor(Date.now() / 1000) + 300,
-            gasSettings
-          );
+        if (buyQuote.type === 'v3') {
+          const router = new ethers.Contract(buyQuote.router, ABIS.V3_ROUTER, execWallet);
+          const params = {
+            tokenIn: buyQuote.tokenIn,
+            tokenOut: buyQuote.tokenOut,
+            fee: buyQuote.feeTier,
+            recipient: execWallet.address,
+            deadline: Math.floor(Date.now() / 1000) + 300,
+            amountIn: tradeSize,
+            amountOutMinimum: (buyQuote.amountOut * 99n) / 100n, // 1% slippage
+            sqrtPriceLimitX96: 0
+          };
+          
+          const isNative = this.isNativeToken(buyQuote.tokenIn);
+          return await router.exactInputSingle(params, {
+            ...gasSettings,
+            value: isNative ? tradeSize : 0
+          });
+        } else if (buyQuote.type === 'v2') {
+          const router = new ethers.Contract(buyQuote.router, ABIS.V2_ROUTER, execWallet);
+          const minOut = (buyQuote.amountOut * 99n) / 100n;
+          
+          if (this.isNativeToken(buyQuote.tokenIn)) {
+            return await router.swapExactETHForTokens(
+              minOut,
+              buyQuote.path || [buyQuote.tokenIn, buyQuote.tokenOut],
+              execWallet.address,
+              Math.floor(Date.now() / 1000) + 300,
+              { ...gasSettings, value: tradeSize }
+            );
+          } else {
+            return await router.swapExactTokensForTokens(
+              tradeSize,
+              minOut,
+              buyQuote.path || [buyQuote.tokenIn, buyQuote.tokenOut],
+              execWallet.address,
+              Math.floor(Date.now() / 1000) + 300,
+              gasSettings
+            );
+          }
         }
-      }
+      }, `Buy on ${buyQuote.dex}`);
       
       const buyReceipt = await buyTx.wait();
       this.emit('log', `✅ Buy complete: ${buyReceipt.transactionHash}`);
@@ -779,48 +831,57 @@ class OptimizedArbitrageBot extends EventEmitter {
         await approveTx.wait();
       }
       
-      // STEP 3: Sell on expensive DEX
+      // STEP 3: Sell on expensive DEX (with retry logic)
       this.emit('log', `📤 Step 2: Selling on ${sellQuote.dex}...`);
       
-      let sellTx;
-      if (sellQuote.type === 'v3') {
-        const router = new ethers.Contract(sellQuote.router, ABIS.V3_ROUTER, execWallet);
-        const params = {
-          tokenIn: tokenOut,
-          tokenOut: sellQuote.tokenIn, // Back to native
-          fee: sellQuote.feeTier,
-          recipient: execWallet.address,
-          deadline: Math.floor(Date.now() / 1000) + 300,
-          amountIn: tokenBalance,
-          amountOutMinimum: 0, // Already committed
-          sqrtPriceLimitX96: 0
+      const sellTx = await this.executeWithRetry(async (gasMultiplier) => {
+        const gasPrice = await this.getGasPrice();
+        const adjustedGasPrice = (gasPrice * BigInt(Math.floor(gasMultiplier * 100))) / 100n;
+        const gasSettings = {
+          maxFeePerGas: adjustedGasPrice,
+          maxPriorityFeePerGas: this.networkConfig.gasSettings.priorityFee,
+          gasLimit: 300000
         };
         
-        sellTx = await router.exactInputSingle(params, gasSettings);
-      } else if (sellQuote.type === 'v2') {
-        const router = new ethers.Contract(sellQuote.router, ABIS.V2_ROUTER, execWallet);
-        const path = [tokenOut, sellQuote.tokenIn];
-        
-        if (this.isNativeToken(sellQuote.tokenIn)) {
-          sellTx = await router.swapExactTokensForETH(
-            tokenBalance,
-            0,
-            path,
-            execWallet.address,
-            Math.floor(Date.now() / 1000) + 300,
-            gasSettings
-          );
-        } else {
-          sellTx = await router.swapExactTokensForTokens(
-            tokenBalance,
-            0,
-            path,
-            execWallet.address,
-            Math.floor(Date.now() / 1000) + 300,
-            gasSettings
-          );
+        if (sellQuote.type === 'v3') {
+          const router = new ethers.Contract(sellQuote.router, ABIS.V3_ROUTER, execWallet);
+          const params = {
+            tokenIn: tokenOut,
+            tokenOut: sellQuote.tokenIn, // Back to native
+            fee: sellQuote.feeTier,
+            recipient: execWallet.address,
+            deadline: Math.floor(Date.now() / 1000) + 300,
+            amountIn: tokenBalance,
+            amountOutMinimum: 0, // Already committed
+            sqrtPriceLimitX96: 0
+          };
+          
+          return await router.exactInputSingle(params, gasSettings);
+        } else if (sellQuote.type === 'v2') {
+          const router = new ethers.Contract(sellQuote.router, ABIS.V2_ROUTER, execWallet);
+          const path = [tokenOut, sellQuote.tokenIn];
+          
+          if (this.isNativeToken(sellQuote.tokenIn)) {
+            return await router.swapExactTokensForETH(
+              tokenBalance,
+              0,
+              path,
+              execWallet.address,
+              Math.floor(Date.now() / 1000) + 300,
+              gasSettings
+            );
+          } else {
+            return await router.swapExactTokensForTokens(
+              tokenBalance,
+              0,
+              path,
+              execWallet.address,
+              Math.floor(Date.now() / 1000) + 300,
+              gasSettings
+            );
+          }
         }
-      }
+      }, `Sell on ${sellQuote.dex}`);
       
       const sellReceipt = await sellTx.wait();
       this.emit('log', `✅ Sell complete: ${sellReceipt.transactionHash}`);

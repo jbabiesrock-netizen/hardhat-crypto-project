@@ -26,7 +26,7 @@ class ArbitrageBot extends EventEmitter {
     this.minProfitThreshold = config.minProfitThreshold || ethers.utils.parseEther('0.003'); // 0.003 MATIC min
     this.minProfitPercent = config.minProfitPercent || 1.5; // 1.5% minimum profit (lowered for more opportunities)
     this.gasReserve = ethers.utils.parseEther('0.05'); // Reserve 0.05 MATIC for gas (reduced from 0.1)
-    this.maxTradeSize = ethers.utils.parseEther(config.tradeAmount || '0.5'); // Max 0.5 MATIC per trade
+    this.maxTradeSize = ethers.utils.parseEther(config.tradeAmount || '2.0'); // Max 2 MATIC per trade
     
     this.isRunning = false;
     this.lastError = null;

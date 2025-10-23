@@ -148,20 +148,65 @@ class StatsManager {
   readStats() {
     try {
       const data = fs.readFileSync(this.statsFile, 'utf8');
+      
+      // Validate JSON before parsing
+      if (!data || data.trim().length === 0) {
+        throw new Error('Empty stats file');
+      }
+      
       return JSON.parse(data);
     } catch (error) {
-      console.error('Failed to read stats:', error.message);
+      // Only log once to avoid spam
+      if (!this._errorLogged) {
+        console.error('Failed to read stats:', error.message);
+        this._errorLogged = true;
+      }
+      
+      // Reinitialize if corrupted
       this.initializeStats();
-      return this.readStats();
+      
+      // Try reading again
+      try {
+        const data = fs.readFileSync(this.statsFile, 'utf8');
+        return JSON.parse(data);
+      } catch (e) {
+        // Return minimal valid stats
+        return {
+          lastUpdated: new Date().toISOString(),
+          bots: {},
+          aggregated: {
+            totalProfit: 0,
+            totalScans: 0,
+            successfulTrades: 0,
+            totalLiquidations: 0,
+            gasSpent: 0
+          }
+        };
+      }
     }
   }
   
   writeStats(stats) {
     try {
       stats.lastUpdated = new Date().toISOString();
-      fs.writeFileSync(this.statsFile, JSON.stringify(stats, null, 2));
+      const tempFile = this.statsFile + '.tmp';
+      
+      // Write to temp file first (atomic operation)
+      fs.writeFileSync(tempFile, JSON.stringify(stats, null, 2));
+      
+      // Rename temp file to actual file (atomic on most systems)
+      fs.renameSync(tempFile, this.statsFile);
     } catch (error) {
       console.error('Failed to write stats:', error.message);
+      // Clean up temp file if it exists
+      try {
+        const tempFile = this.statsFile + '.tmp';
+        if (fs.existsSync(tempFile)) {
+          fs.unlinkSync(tempFile);
+        }
+      } catch (e) {
+        // Ignore cleanup errors
+      }
     }
   }
   
